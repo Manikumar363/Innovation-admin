@@ -72,6 +72,76 @@ export interface PurposeSection {
   tags: PurposeTag[];
 }
 
+// Section 4 (above CTA Banner): Key Figures
+export interface KeyFigureItem {
+  id?: string;
+  figure: number;
+  label: BilingualText;
+}
+
+export interface KeyFiguresSection {
+  tagline: BilingualText;
+  title: BilingualText;
+  description?: BilingualText;
+  figures: KeyFigureItem[];
+  isActive?: boolean;
+}
+
+export interface CmsKeyFiguresData extends KeyFiguresSection {
+  _id?: string;
+  updatedAt?: string;
+}
+
+export const initialCmsKeyFiguresData: CmsKeyFiguresData = {
+  tagline: {
+    en: 'KEY FIGURES',
+    ar: 'أرقام رئيسية',
+  },
+  title: {
+    en: 'Key Figures',
+    ar: 'الأرقام الرئيسية',
+  },
+  description: {
+    en: 'Measurable milestones across healthcare, infrastructure, and global supply partnerships.',
+    ar: 'إنجازات ملموسة عبر قطاعات الرعاية الصحية والبنية التحتية وشراكات التوريد العالمية.',
+  },
+  figures: [
+    {
+      id: 'kf-1',
+      figure: 13,
+      label: {
+        en: 'Business sectors',
+        ar: 'قطاعات أعمال',
+      },
+    },
+    {
+      id: 'kf-2',
+      figure: 149,
+      label: {
+        en: 'Global equipment suppliers (FDA / CE / ISO)',
+        ar: 'موردو المعدات العالميون (FDA / CE / ISO)',
+      },
+    },
+    {
+      id: 'kf-3',
+      figure: 37,
+      label: {
+        en: 'Buildings delivered in Baghdad and the governorates',
+        ar: 'مبانٍ تم تسليمها في بغداد والمحافظات',
+      },
+    },
+    {
+      id: 'kf-4',
+      figure: 10,
+      label: {
+        en: 'Hospitals fully equipped (7 × 100-bed and 3 × 600-bed)',
+        ar: 'مستشفيات مجهزة بالكامل (7 × 100 سرير و 3 × 600 سرير)',
+      },
+    },
+  ],
+  isActive: true,
+};
+
 // Section 6: CTA Banner
 export interface BannerSection {
   tagline: BilingualText;
@@ -1131,6 +1201,7 @@ export interface CmsHomeData {
   aboutSectorsSection: AboutSectorsSection;
   companiesSection?: CompaniesSection;
   purposeSection: PurposeSection;
+  keyFiguresSection?: KeyFiguresSection;
   bannerSection: BannerSection;
   updatedAt?: string;
 }
@@ -1938,7 +2009,9 @@ export const initialCmsHomeData: CmsHomeData = {
       },
     ],
   },
-  // Section 6: Banner
+  // Section 4: Key Figures
+  keyFiguresSection: initialCmsKeyFiguresData,
+  // Section 5 / 6: Banner
   bannerSection: {
     tagline: {
       en: "LET'S WORK TOGETHER",
@@ -3914,6 +3987,23 @@ export const ALL_CMS_TABS: CmsTabConfig[] = [
           },
         ],
       },
+      {
+        id: 'home-key-figures',
+        title: { en: 'Section IV: Key Figures', ar: 'القسم الرابع: الأرقام الرئيسية' },
+        description: { en: 'Highlight core quantitative figures and descriptive labels above the CTA banner', ar: 'عرض الأرقام الرئيسية والتسميات التوضيحية قبل بانر الدعوة لاتخاذ إجراء' },
+        iconName: 'TrendingUp',
+        accentColor: 'orange',
+        items: [
+          {
+            id: 'key-figures-metrics',
+            title: { en: 'Key Figures & Labels', ar: 'الأرقام والتسميات الرئيسية' },
+            subtitle: { en: 'Numeric metrics with bilingual labels across sectors, suppliers, buildings, and hospitals', ar: 'مؤشرات رقمية مع تسميات ثنائية اللغة للقطاعات والموردين والمباني والمستشفيات' },
+            status: 'Active',
+            lastUpdated: '01 Dec 2026',
+            badgeColor: 'orange',
+          },
+        ],
+      },
     ],
   },
   {
@@ -5423,6 +5513,69 @@ export const cmsService = {
       return { success: true, data: result.data, message: result.message };
     } catch (err) {
       console.warn('Failed to save CTA banner to backend, saved to local cache:', err);
+      return {
+        success: true,
+        data: merged,
+        message: 'Saved locally in cache (backend offline)',
+      };
+    }
+  },
+
+  async getCmsKeyFigures(): Promise<CmsKeyFiguresData> {
+    const KEY_FIGURES_CACHE_KEY = 'cms_key_figures_data';
+    try {
+      const res = await cmsFetch(`${API_BASE}/api/cms/key-figures`, undefined, true);
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const data = await res.json();
+      if (data.success && data.data) {
+        localStorage.setItem(KEY_FIGURES_CACHE_KEY, JSON.stringify(data.data));
+        return data.data;
+      }
+    } catch (err) {
+      console.warn('Backend unavailable or error for Key Figures, reading from local cache:', err);
+    }
+
+    const cached = localStorage.getItem(KEY_FIGURES_CACHE_KEY);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch {
+        // ignore
+      }
+    }
+    return initialCmsKeyFiguresData;
+  },
+
+  async updateCmsKeyFigures(
+    payload: Partial<CmsKeyFiguresData>
+  ): Promise<{ success: boolean; data?: CmsKeyFiguresData; message?: string }> {
+    const KEY_FIGURES_CACHE_KEY = 'cms_key_figures_data';
+    const merged: CmsKeyFiguresData = {
+      ...initialCmsKeyFiguresData,
+      ...payload,
+      figures: Array.isArray(payload?.figures) ? payload.figures : initialCmsKeyFiguresData.figures,
+    };
+    localStorage.setItem(KEY_FIGURES_CACHE_KEY, JSON.stringify(merged));
+
+    try {
+      const res = await cmsFetch(
+        `${API_BASE}/api/cms/key-figures`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged),
+        },
+        true
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      return { success: true, data: result.data, message: result.message };
+    } catch (err) {
+      console.warn('Failed to save Key Figures to backend, saved to local cache:', err);
       return {
         success: true,
         data: merged,

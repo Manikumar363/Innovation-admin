@@ -73,6 +73,8 @@ import {
   type CmsHomeData,
   type SectorItem,
   type PurposeTag,
+  type KeyFigureItem,
+  initialCmsKeyFiguresData,
   type CmsTabConfig,
   type CmsAboutData,
   type AboutJourneyItem,
@@ -704,6 +706,33 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       ...(res.purposeSection || {}),
       tags: res.purposeSection?.tags || initialCmsHomeData.purposeSection.tags,
     },
+    keyFiguresSection: {
+      ...initialCmsKeyFiguresData,
+      ...(res.keyFiguresSection || {}),
+      tagline: {
+        ...initialCmsKeyFiguresData.tagline,
+        ...(res.keyFiguresSection?.tagline || {}),
+      },
+      title: {
+        ...initialCmsKeyFiguresData.title,
+        ...(res.keyFiguresSection?.title || {}),
+      },
+      description: {
+        ...(initialCmsKeyFiguresData.description || { en: '', ar: '' }),
+        ...(res.keyFiguresSection?.description || {}),
+      },
+      figures:
+        Array.isArray(res.keyFiguresSection?.figures) && res.keyFiguresSection.figures.length > 0
+          ? res.keyFiguresSection.figures.map((item, idx) => ({
+              id: item.id || `kf-${idx + 1}`,
+              figure: Number.isFinite(Number(item.figure)) ? Number(item.figure) : 0,
+              label: {
+                en: item.label?.en || '',
+                ar: item.label?.ar || '',
+              },
+            }))
+          : initialCmsKeyFiguresData.figures,
+    },
     bannerSection: {
       ...initialCmsHomeData.bannerSection,
       ...(res.bannerSection || {}),
@@ -758,9 +787,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [homeRes, ctaRes, brandsRes, aboutRes, companyRes, servicesRes, shopRes, projectsRes, partnersRes, contactRes, investmentRes, projectsInnovatorRes, attractiveRes, medicsInnovatorRes] = await Promise.all([
+      const [homeRes, ctaRes, keyFiguresRes, brandsRes, aboutRes, companyRes, servicesRes, shopRes, projectsRes, partnersRes, contactRes, investmentRes, projectsInnovatorRes, attractiveRes, medicsInnovatorRes] = await Promise.all([
         cmsService.getCmsHome(),
         cmsService.getCmsCtaBanner(),
+        cmsService.getCmsKeyFigures(),
         cmsService.getCmsBrands(),
         cmsService.getCmsAbout(),
         cmsService.getCmsCompany(),
@@ -775,6 +805,22 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         cmsService.getCmsMedicsInnovator(),
       ]);
       const loadedHome = ensureHomeDefaults(homeRes);
+      if (keyFiguresRes && Array.isArray(keyFiguresRes.figures) && keyFiguresRes.figures.length > 0) {
+        loadedHome.keyFiguresSection = {
+          tagline: keyFiguresRes.tagline || initialCmsKeyFiguresData.tagline,
+          title: keyFiguresRes.title || initialCmsKeyFiguresData.title,
+          description: keyFiguresRes.description || initialCmsKeyFiguresData.description,
+          figures: keyFiguresRes.figures.map((item, idx) => ({
+            id: item.id || `kf-${idx + 1}`,
+            figure: Number.isFinite(Number(item.figure)) ? Number(item.figure) : 0,
+            label: {
+              en: item.label?.en || '',
+              ar: item.label?.ar || '',
+            },
+          })),
+          isActive: keyFiguresRes.isActive !== false,
+        };
+      }
       if (ctaRes) {
         const cleanedCta = ensureCtaBannerDefaults(ctaRes);
         setCtaBannerData(cleanedCta);
@@ -851,6 +897,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       setSaving(true);
       await Promise.all([
         cmsService.updateCmsHome(data),
+        cmsService.updateCmsKeyFigures(data.keyFiguresSection || initialCmsKeyFiguresData),
         cmsService.updateCmsCtaBanner({
           tagline: data.bannerSection.tagline,
           title: data.bannerSection.title,
@@ -3055,6 +3102,87 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     });
   };
 
+  // Section 4: Key Figures Management
+  const handleAddKeyFigure = () => {
+    const newFigure: KeyFigureItem = {
+      id: `kf-${Date.now()}`,
+      figure: 0,
+      label: { en: '', ar: '' },
+    };
+    setData((prev) => ({
+      ...prev,
+      keyFiguresSection: {
+        ...(prev.keyFiguresSection || initialCmsKeyFiguresData),
+        figures: [...(prev.keyFiguresSection?.figures || []), newFigure],
+      },
+    }));
+    toast.success('New key figure added');
+  };
+
+  const handleRemoveKeyFigure = (index: number) => {
+    setData((prev) => ({
+      ...prev,
+      keyFiguresSection: {
+        ...(prev.keyFiguresSection || initialCmsKeyFiguresData),
+        figures: (prev.keyFiguresSection?.figures || []).filter((_, i) => i !== index),
+      },
+    }));
+  };
+
+  const handleMoveKeyFigure = (index: number, dir: -1 | 1) => {
+    setData((prev) => {
+      const list = [...(prev.keyFiguresSection?.figures || [])];
+      const targetIndex = index + dir;
+      if (targetIndex < 0 || targetIndex >= list.length) return prev;
+      [list[index], list[targetIndex]] = [list[targetIndex], list[index]];
+      return {
+        ...prev,
+        keyFiguresSection: {
+          ...(prev.keyFiguresSection || initialCmsKeyFiguresData),
+          figures: list,
+        },
+      };
+    });
+  };
+
+  const handleKeyFigureNumberChange = (index: number, rawVal: string) => {
+    const numericVal = rawVal === '' ? 0 : Number(rawVal);
+    setData((prev) => {
+      const list = [...(prev.keyFiguresSection?.figures || [])];
+      list[index] = {
+        ...list[index],
+        figure: Number.isFinite(numericVal) ? numericVal : 0,
+      };
+      return {
+        ...prev,
+        keyFiguresSection: {
+          ...(prev.keyFiguresSection || initialCmsKeyFiguresData),
+          figures: list,
+        },
+      };
+    });
+  };
+
+  const handleKeyFigureLabelChange = (index: number, lang: 'en' | 'ar', val: string) => {
+    setData((prev) => {
+      const list = [...(prev.keyFiguresSection?.figures || [])];
+      list[index] = {
+        ...list[index],
+        label: {
+          ...(list[index]?.label || { en: '', ar: '' }),
+          [lang]: val,
+        },
+      };
+      return {
+        ...prev,
+        keyFiguresSection: {
+          ...(prev.keyFiguresSection || initialCmsKeyFiguresData),
+          figures: list,
+        },
+      };
+    });
+  };
+
   // Other Page Section Item Change
   const handleOtherItemChange = (
     tabId: string,
@@ -3348,12 +3476,29 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
                     </div>
 
-                    {/* Section IV: CTA Banner */}
+                    {/* Section IV: Key Figures */}
                     <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section IV: Call-To-Action Banner
+                            Section IV: Key Figures
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Numeric key figures &amp; descriptive labels ({data.keyFiguresSection?.figures?.length || 0} figures)
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Section V: CTA Banner */}
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Section V: Call-To-Action Banner
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
@@ -5800,17 +5945,296 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   </CardContent>
                 </Card>
 
-                {/* SECTION 4: CTA BANNER */}
+                {/* SECTION 4: KEY FIGURES */}
+                <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
+                          4
+                        </span>
+                        <div>
+                          <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                            <TrendingUp className="w-4 h-4 text-[#F68E2D]" />
+                            Section IV: Key Figures
+                          </CardTitle>
+                          <p className="text-xs text-white/50">
+                            Key numeric figures and labels displayed above the Call-To-Action Banner ({data.keyFiguresSection?.figures?.length || 0} figures)
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={handleAddKeyFigure}
+                        className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#F68E2D]/20 self-start sm:self-auto"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Key Figure
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-6 space-y-6">
+                    {/* Section Header Inputs */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <div>
+                        <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-1.5">
+                          Section Tagline ({activeLangTab === 'en' ? '🇬🇧 English' : '🇸🇦 العربية'})
+                        </label>
+                        {activeLangTab === 'en' ? (
+                          <input
+                            type="text"
+                            value={data.keyFiguresSection?.tagline?.en || ''}
+                            onChange={(e) =>
+                              setData({
+                                ...data,
+                                keyFiguresSection: {
+                                  ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                  tagline: {
+                                    ...(data.keyFiguresSection?.tagline || { en: '', ar: '' }),
+                                    en: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            placeholder="e.g. KEY FIGURES"
+                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            dir="rtl"
+                            value={data.keyFiguresSection?.tagline?.ar || ''}
+                            onChange={(e) =>
+                              setData({
+                                ...data,
+                                keyFiguresSection: {
+                                  ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                  tagline: {
+                                    ...(data.keyFiguresSection?.tagline || { en: '', ar: '' }),
+                                    ar: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            placeholder="مثال: أرقام رئيسية"
+                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
+                          />
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-1.5">
+                          Section Title ({activeLangTab === 'en' ? '🇬🇧 English' : '🇸🇦 العربية'})
+                        </label>
+                        {activeLangTab === 'en' ? (
+                          <input
+                            type="text"
+                            value={data.keyFiguresSection?.title?.en || ''}
+                            onChange={(e) =>
+                              setData({
+                                ...data,
+                                keyFiguresSection: {
+                                  ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                  title: {
+                                    ...(data.keyFiguresSection?.title || { en: '', ar: '' }),
+                                    en: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            placeholder="e.g. Key Figures"
+                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            dir="rtl"
+                            value={data.keyFiguresSection?.title?.ar || ''}
+                            onChange={(e) =>
+                              setData({
+                                ...data,
+                                keyFiguresSection: {
+                                  ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                  title: {
+                                    ...(data.keyFiguresSection?.title || { en: '', ar: '' }),
+                                    ar: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            placeholder="مثال: الأرقام الرئيسية"
+                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Figure | Label Table Editor */}
+                    <div className="pt-4 border-t border-white/10 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                          Figures &amp; Labels ({data.keyFiguresSection?.figures?.length || 0})
+                        </h3>
+                        <span className="text-[11px] text-white/40">
+                          Enter numeric value for Figure and description for Label
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl border border-white/10 overflow-hidden bg-black/25">
+                        <div className="hidden sm:grid sm:grid-cols-12 gap-3 px-4 py-2.5 bg-white/5 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-white/60">
+                          <div className="col-span-1">#</div>
+                          <div className="col-span-3">Figure (Number)</div>
+                          <div className="col-span-6">
+                            Label ({activeLangTab === 'en' ? '🇬🇧 English' : '🇸🇦 العربية'})
+                          </div>
+                          <div className="col-span-2 text-right">Actions</div>
+                        </div>
+
+                        <div className="divide-y divide-white/10">
+                          {(data.keyFiguresSection?.figures || []).map((item, kIdx) => (
+                            <div
+                              key={item.id || kIdx}
+                              className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 items-center hover:bg-white/[0.03] transition-colors"
+                            >
+                              <div className="sm:col-span-1 flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] text-xs font-bold flex items-center justify-center shrink-0">
+                                  {kIdx + 1}
+                                </span>
+                              </div>
+
+                              <div className="sm:col-span-3">
+                                <label className="sm:hidden text-[11px] text-white/60 block mb-1">
+                                  Figure (Number)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={item.figure}
+                                  onChange={(e) => handleKeyFigureNumberChange(kIdx, e.target.value)}
+                                  placeholder="e.g. 13"
+                                  className="w-full px-3 py-2 text-sm font-black text-[#F68E2D] rounded-lg bg-black/40 border border-white/10 focus:outline-none focus:border-[#F68E2D]"
+                                />
+                              </div>
+
+                              <div className="sm:col-span-6">
+                                <label className="sm:hidden text-[11px] text-white/60 block mb-1">
+                                  Label ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                                </label>
+                                {activeLangTab === 'en' ? (
+                                  <input
+                                    type="text"
+                                    value={item.label?.en || ''}
+                                    onChange={(e) => handleKeyFigureLabelChange(kIdx, 'en', e.target.value)}
+                                    placeholder="e.g. Business sectors"
+                                    className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                                  />
+                                ) : (
+                                  <input
+                                    type="text"
+                                    dir="rtl"
+                                    value={item.label?.ar || ''}
+                                    onChange={(e) => handleKeyFigureLabelChange(kIdx, 'ar', e.target.value)}
+                                    placeholder="مثال: قطاعات أعمال"
+                                    className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
+                                  />
+                                )}
+                              </div>
+
+                              <div className="sm:col-span-2 flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  disabled={kIdx === 0}
+                                  onClick={() => handleMoveKeyFigure(kIdx, -1)}
+                                  className="text-white/40 hover:text-white disabled:opacity-25 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  title="Move up"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={kIdx === (data.keyFiguresSection?.figures?.length || 1) - 1}
+                                  onClick={() => handleMoveKeyFigure(kIdx, 1)}
+                                  className="text-white/40 hover:text-white disabled:opacity-25 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  title="Move down"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveKeyFigure(kIdx)}
+                                  className="text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                                  title="Delete key figure"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+
+                          {(!data.keyFiguresSection?.figures || data.keyFiguresSection.figures.length === 0) && (
+                            <div className="p-6 text-center text-xs text-white/40">
+                              No key figures yet. Click &quot;Add Key Figure&quot; above to add one.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Live Key Figures Strip Preview */}
+                    <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#F68E2D] block">
+                            {activeLangTab === 'ar'
+                              ? data.keyFiguresSection?.tagline?.ar || 'أرقام رئيسية'
+                              : data.keyFiguresSection?.tagline?.en || 'KEY FIGURES'}
+                          </span>
+                          <h4 className="text-sm font-bold text-white">
+                            {activeLangTab === 'ar'
+                              ? data.keyFiguresSection?.title?.ar || 'الأرقام الرئيسية'
+                              : data.keyFiguresSection?.title?.en || 'Key Figures'}
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                          Live Section Preview
+                        </span>
+                      </div>
+
+                      <div
+                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+                        dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                      >
+                        {(data.keyFiguresSection?.figures || []).map((item, idx) => (
+                          <div
+                            key={item.id || idx}
+                            className="p-4 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#F68E2D]/40 transition-all space-y-1.5"
+                          >
+                            <div className="text-3xl font-black text-[#F68E2D] tracking-tight">
+                              {item.figure}
+                            </div>
+                            <p className="text-xs text-white/80 leading-relaxed">
+                              {activeLangTab === 'ar'
+                                ? item.label?.ar || item.label?.en || 'التسمية'
+                                : item.label?.en || 'Label'}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* SECTION 5: CTA BANNER */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
                   <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
                     <div className="flex items-center gap-3">
                       <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
-                        4
+                        5
                       </span>
                       <div>
                         <CardTitle className="text-base font-bold text-white flex items-center gap-2">
                           <Zap className="w-4 h-4 text-[#F68E2D]" />
-                          Section IV: Call-To-Action Banner
+                          Section V: Call-To-Action Banner
                         </CardTitle>
                         <p className="text-xs text-white/50">
                           Full-width gradient conversion banner with title, tagline, description, and action buttons
@@ -17852,6 +18276,34 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         />
                       </div>
                     )}
+                  </div>
+
+                  {/* KEY FIGURES SECTION (ABOVE CTA BANNER) */}
+                  <div className="space-y-8 pt-6 border-t border-white/10">
+                    <div className="text-center max-w-2xl mx-auto space-y-2">
+                      <span className="text-xs font-bold uppercase tracking-widest text-[#F68E2D]">
+                        {data.keyFiguresSection?.tagline?.[previewLang] || (previewLang === 'ar' ? 'أرقام رئيسية' : 'KEY FIGURES')}
+                      </span>
+                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
+                        {data.keyFiguresSection?.title?.[previewLang] || (previewLang === 'ar' ? 'الأرقام الرئيسية' : 'Key Figures')}
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {(data.keyFiguresSection?.figures || []).map((item, idx) => (
+                        <div
+                          key={item.id || idx}
+                          className="p-6 rounded-2xl bg-[#0b1028]/90 border border-white/10 hover:border-[#F68E2D]/40 shadow-xl space-y-2 text-center transition-all"
+                        >
+                          <div className="text-4xl font-black text-[#F68E2D] tracking-tight">
+                            {item.figure}
+                          </div>
+                          <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                            {item.label?.[previewLang] || item.label?.en || ''}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* SECTION 6: CTA BANNER (IMAGE 2) */}
