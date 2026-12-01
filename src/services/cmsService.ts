@@ -258,6 +258,71 @@ export const initialCmsBrandsData: CmsBrandsData = {
   isActive: true,
 };
 
+// ==================== CMS CERTIFICATES INTERFACES ====================
+export interface CertificateItem {
+  id: string;
+  certificate: BilingualText;
+  holder: BilingualText;
+  number: string;
+  scope: BilingualText;
+  issued: string;
+  expires: string;
+  imageUrl: string;
+  pdfUrl: string;
+  order?: number;
+  isActive?: boolean;
+}
+
+export interface CmsCertificatesData {
+  _id?: string;
+  tagline: BilingualText;
+  title: BilingualText;
+  description: BilingualText;
+  certificates: CertificateItem[];
+  isActive?: boolean;
+  updatedAt?: string;
+}
+
+export const initialCmsCertificatesData: CmsCertificatesData = {
+  tagline: {
+    en: 'ACCREDITATIONS & CERTIFICATIONS',
+    ar: 'الاعتمادات والشهادات',
+  },
+  title: {
+    en: 'Our Certificates',
+    ar: 'شهاداتنا',
+  },
+  description: {
+    en: 'International quality management certifications and regulatory accreditations.',
+    ar: 'شهادات إدارة الجودة الدولية والاعتمادات التنظيمية.',
+  },
+  certificates: [
+    {
+      id: 'cert-1',
+      certificate: {
+        en: 'ISO 9001:2015 Quality Management Systems',
+        ar: 'شهادة ISO 9001:2015 لأنظمة إدارة الجودة',
+      },
+      holder: {
+        en: 'Projects Innovator Company Ltd.',
+        ar: 'شركة مبتكر المشاريع المحدودة',
+      },
+      number: 'QMS 4232-25',
+      scope: {
+        en: 'General trade; trade in medical and laboratory equipment and supplies; commercial agencies; industrial, agricultural and real estate investments; general contracting; hospital management and administrative services (IAF Code 35)',
+        ar: 'التجارة العامة؛ تجارة الأجهزة والمستلزمات الطبية والمختبرية؛ الوكالات التجارية؛ الاستثمارات الصناعية والزراعية والعقارية؛ المقاولات العامة؛ إدارة المستشفيات والخدمات الإدارية (IAF Code 35)',
+      },
+      issued: '7 Dec 2025',
+      expires: '6 Dec 2028',
+      imageUrl: '',
+      pdfUrl: '',
+      order: 1,
+      isActive: true,
+    },
+  ],
+  isActive: true,
+};
+
 // ==================== CMS OUR COMPANIES INTERFACES ====================
 export interface OurCompanyItem {
   id?: string;
@@ -5633,6 +5698,208 @@ export const cmsService = {
         success: true,
         data: merged,
         message: 'Saved locally in cache (backend offline)',
+      };
+    }
+  },
+
+  async getCertificates(): Promise<CmsCertificatesData> {
+    const CERTIFICATES_CACHE_KEY = 'cms_certificates_data';
+    try {
+      const res = await cmsFetch(`${API_BASE}/api/cms/certificates`, undefined, true);
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const json = await res.json();
+      if (json.success && json.data) {
+        localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(json.data));
+        return json.data;
+      }
+    } catch (err) {
+      console.warn('Backend unavailable for Certificates, reading from local cache:', err);
+    }
+
+    const cached = localStorage.getItem(CERTIFICATES_CACHE_KEY);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch {
+        // ignore
+      }
+    }
+    return initialCmsCertificatesData;
+  },
+
+  async updateCertificates(
+    payload: Partial<CmsCertificatesData>
+  ): Promise<{ success: boolean; data?: CmsCertificatesData; message?: string }> {
+    const CERTIFICATES_CACHE_KEY = 'cms_certificates_data';
+    const merged: CmsCertificatesData = {
+      ...initialCmsCertificatesData,
+      ...payload,
+      certificates: Array.isArray(payload?.certificates)
+        ? payload.certificates
+        : initialCmsCertificatesData.certificates,
+    };
+    localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(merged));
+
+    try {
+      const res = await cmsFetch(
+        `${API_BASE}/api/cms/certificates`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged),
+        },
+        true
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      if (result.data) {
+        localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(result.data));
+      }
+      return { success: true, data: result.data, message: result.message };
+    } catch (err) {
+      console.warn('Failed to save Certificates to backend, saved to local cache:', err);
+      return {
+        success: true,
+        data: merged,
+        message: 'Saved locally in cache (backend offline)',
+      };
+    }
+  },
+
+  async addCertificateItem(
+    item: Omit<CertificateItem, 'id'> & { id?: string }
+  ): Promise<{ success: boolean; data?: CmsCertificatesData; item?: CertificateItem; message?: string }> {
+    const CERTIFICATES_CACHE_KEY = 'cms_certificates_data';
+    const newItem: CertificateItem = {
+      ...item,
+      id: item.id || `cert-${Date.now()}`,
+      isActive: item.isActive !== false,
+    };
+
+    try {
+      const res = await cmsFetch(
+        `${API_BASE}/api/cms/certificates/item`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newItem),
+        },
+        true
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      if (result.data) {
+        localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(result.data));
+      }
+      return {
+        success: true,
+        data: result.data,
+        item: result.item || newItem,
+        message: result.message || 'Certificate added successfully',
+      };
+    } catch (err) {
+      console.warn('Failed to add Certificate to backend, updating local cache:', err);
+      const current = await this.getCertificates();
+      const updated: CmsCertificatesData = {
+        ...current,
+        certificates: [...(current.certificates || []), newItem],
+      };
+      localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(updated));
+      return {
+        success: true,
+        data: updated,
+        item: newItem,
+        message: 'Certificate added locally (backend offline)',
+      };
+    }
+  },
+
+  async updateCertificateItem(
+    id: string,
+    item: Partial<CertificateItem>
+  ): Promise<{ success: boolean; data?: CmsCertificatesData; item?: CertificateItem; message?: string }> {
+    const CERTIFICATES_CACHE_KEY = 'cms_certificates_data';
+    try {
+      const res = await cmsFetch(
+        `${API_BASE}/api/cms/certificates/item/${encodeURIComponent(id)}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        },
+        true
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      if (result.data) {
+        localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(result.data));
+      }
+      return {
+        success: true,
+        data: result.data,
+        item: result.item,
+        message: result.message || 'Certificate updated successfully',
+      };
+    } catch (err) {
+      console.warn('Failed to update Certificate on backend, updating local cache:', err);
+      const current = await this.getCertificates();
+      const updated: CmsCertificatesData = {
+        ...current,
+        certificates: (current.certificates || []).map((c) =>
+          c.id === id ? { ...c, ...item, id } : c
+        ),
+      };
+      localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(updated));
+      return {
+        success: true,
+        data: updated,
+        message: 'Certificate updated locally (backend offline)',
+      };
+    }
+  },
+
+  async deleteCertificateItem(
+    id: string
+  ): Promise<{ success: boolean; data?: CmsCertificatesData; message?: string }> {
+    const CERTIFICATES_CACHE_KEY = 'cms_certificates_data';
+    try {
+      const res = await cmsFetch(
+        `${API_BASE}/api/cms/certificates/item/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        true
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      if (result.data) {
+        localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(result.data));
+      }
+      return {
+        success: true,
+        data: result.data,
+        message: result.message || 'Certificate deleted successfully',
+      };
+    } catch (err) {
+      console.warn('Failed to delete Certificate on backend, updating local cache:', err);
+      const current = await this.getCertificates();
+      const updated: CmsCertificatesData = {
+        ...current,
+        certificates: (current.certificates || []).filter((c) => c.id !== id),
+      };
+      localStorage.setItem(CERTIFICATES_CACHE_KEY, JSON.stringify(updated));
+      return {
+        success: true,
+        data: updated,
+        message: 'Certificate deleted locally (backend offline)',
       };
     }
   },

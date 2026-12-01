@@ -10,6 +10,7 @@ import { EnquiriesPage } from "./pages/EnquiriesPage";
 import { OurCompaniesPage } from "./pages/OurCompaniesPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { FounderPage } from "./pages/FounderPage";
+import { CertificatesPage } from "./pages/CertificatesPage";
 import { ExcelSheetPage } from "./pages/ExcelSheetPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { getAuthToken, getStoredUserData } from "./lib/api";
@@ -170,6 +171,24 @@ export const App: React.FC = () => {
         <Route
           path="/cms/founder"
           element={<Navigate to="/founder" replace />}
+        />
+
+        {/* Certificates Section */}
+        <Route
+          path="/certificates"
+          element={
+            <ProtectedRoute>
+              <CertificatesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/certificate"
+          element={<Navigate to="/certificates" replace />}
+        />
+        <Route
+          path="/cms/certificates"
+          element={<Navigate to="/certificates" replace />}
         />
 
         {/* Excel / CSV Sheet Section */}

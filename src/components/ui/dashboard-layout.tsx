@@ -159,6 +159,23 @@ const FounderIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+const CertificatesIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <circle cx="12" cy="8" r="6" />
+    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+  </svg>
+);
+
 const ExcelSheetIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     width="20"
@@ -187,10 +204,12 @@ const topNavigationItems: NavItem[] = [
   { icon: CompaniesIcon, label: "Our Companies", href: "/our-companies" },
   { icon: ServicesIcon, label: "Services", href: "/services" },
   { icon: FounderIcon, label: "Founder", href: "/founder" },
+  { icon: CertificatesIcon, label: "Certificates", href: "/certificates" },
   { icon: ExcelSheetIcon, label: "Excel / CSV Sheet", href: "/excel-sheet" },
 ];
 
 const CMS_SEARCH_SECTIONS = [
+  { name: "Certificates", path: "/certificates", desc: "ISO certificates, holder, number, scope, issued/expiry dates, image & PDF" },
   { name: "Excel / CSV Sheet", path: "/excel-sheet", desc: "Download Excel templates, upload sheets, validate & bulk import products" },
   { name: "Quote Requests", path: "/quotes", desc: "Customer product quotation requests & leads" },
   { name: "Customer Enquiries", path: "/enquiries", desc: "Customer questions, messages & enquiries" },
@@ -325,7 +344,8 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               (item.href === "/quotes" && (pathname.includes("/quotes") || pathname.includes("/quote-requests"))) ||
               (item.href === "/enquiries" && (pathname.includes("/enquiries") || pathname.includes("/enquiry"))) ||
               (item.href === "/our-companies" && (pathname.includes("/our-companies") || pathname.includes("/companies"))) ||
-              (item.href === "/services" && (pathname.includes("/services") || pathname.includes("/business-areas")));
+              (item.href === "/services" && (pathname.includes("/services") || pathname.includes("/business-areas"))) ||
+              (item.href === "/certificates" && pathname.includes("/certificate"));
 
             return (
               <li key={item.label}>

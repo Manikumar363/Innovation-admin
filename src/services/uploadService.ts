@@ -9,10 +9,10 @@ export interface UploadResponse {
 
 export const uploadService = {
   /**
-   * Upload a single image file via the backend upload API.
+   * Upload a single image or document file via the backend upload API.
    * Can accept an optional folder name (defaults to 'cms-uploads').
    */
-  async uploadImage(file: File, folder: string = 'cms-uploads'): Promise<string> {
+  async uploadFile(file: File, folder: string = 'cms-uploads'): Promise<string> {
     if (!file) {
       throw new Error('Please select a file to upload');
     }
@@ -44,6 +44,28 @@ export const uploadService = {
 
     const fileUrl = data.files[0]?.url || data.url || '';
     return fileUrl;
+  },
+
+  /**
+   * Upload a single image file via the backend upload API.
+   */
+  async uploadImage(file: File, folder: string = 'cms-uploads'): Promise<string> {
+    return this.uploadFile(file, folder);
+  },
+
+  /**
+   * Upload a single PDF document via the backend upload API.
+   */
+  async uploadPdf(file: File, folder: string = 'certificates/pdfs'): Promise<string> {
+    if (!file) {
+      throw new Error('Please select a PDF file to upload');
+    }
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      throw new Error('Please upload a valid PDF (.pdf) file');
+    }
+    return this.uploadFile(file, folder);
   },
 
   /**

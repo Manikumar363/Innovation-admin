@@ -3721,6 +3721,72 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                 </div>
               )}
 
+              {/* CARD: CERTIFICATES & ACCREDITATIONS (Standalone Section) */}
+              {selectedCategory === 'all' && (
+                <div className="bg-[#14112E] border border-[#F68E2D]/30 hover:border-[#F68E2D]/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
+                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-[#F68E2D]/[0.04]">
+                    <div className="flex items-start gap-4">
+                      {renderCardHeaderIcon('orange', 'Shield')}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-bold text-[#F68E2D]">
+                            Certificates
+                          </h3>
+                          <span className="text-xs text-[#F68E2D]/70 font-normal">
+                            (الشهادات والاعتمادات)
+                          </span>
+                        </div>
+                        <p className="text-xs text-white/60 mt-0.5 leading-relaxed">
+                          ISO 9001:2015 certifications, holder details, certificate numbers, scope, validity dates, image &amp; PDF.
+                        </p>
+                      </div>
+                    </div>
+
+                    <Link
+                      to="/certificates"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F68E2D] hover:bg-[#e28124] text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Manage Certificates
+                    </Link>
+                  </div>
+
+                  <div className="divide-y divide-white/5 flex-1 flex flex-col justify-start">
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Certificate Records &amp; Validity Tracking
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Certificate title, holder, number, scope, issued &amp; expiry dates, image preview &amp; PDF download
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Public GET API Endpoint
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                            Exposed
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50 font-mono">
+                          GET /api/certificates &amp; /api/cms/certificates
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* OTHER CARDS: ABOUT US, COMPANY PROFILE, SERVICES, SHOP, INVESTMENT, PROJECTS, PARTNERS, CONTACT */}
               {/* CARD 2: ABOUT US (Dedicated 4 Sections Matching Reference Image) */}
               {(selectedCategory === 'all' || selectedCategory === 'about') && (
