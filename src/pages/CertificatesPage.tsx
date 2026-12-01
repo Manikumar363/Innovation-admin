@@ -19,8 +19,6 @@ import {
   ArrowDown,
   Monitor,
   Smartphone,
-  Copy,
-  Check,
   Search,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/ui/dashboard-layout';
@@ -28,7 +26,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card'
 import { Button } from '../components/ui/button';
 import { ImageUploadField } from '../components/ui/ImageUploadField';
 import { PdfUploadField } from '../components/ui/PdfUploadField';
-import { API_BASE } from '../config/api';
 import {
   cmsService,
   type CmsCertificatesData,
@@ -87,7 +84,6 @@ export const CertificatesPage: React.FC = () => {
   const [savingItem, setSavingItem] = useState<boolean>(false);
   const [activeLangTab, setActiveLangTab] = useState<'en' | 'ar'>('en');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [copiedEndpoint, setCopiedEndpoint] = useState<boolean>(false);
 
   // Add / Edit Certificate Modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -101,8 +97,6 @@ export const CertificatesPage: React.FC = () => {
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
   const [previewLang, setPreviewLang] = useState<'en' | 'ar'>('en');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
-
-  const exposedGetEndpoint = `${API_BASE}/api/certificates`;
 
   const loadData = useCallback(async () => {
     try {
@@ -266,17 +260,6 @@ export const CertificatesPage: React.FC = () => {
       toast.success('Certificate order updated');
     } catch {
       // handled gracefully by cache
-    }
-  };
-
-  const handleCopyEndpoint = async () => {
-    try {
-      await navigator.clipboard.writeText(exposedGetEndpoint);
-      setCopiedEndpoint(true);
-      toast.success('GET API URL copied to clipboard');
-      setTimeout(() => setCopiedEndpoint(false), 2000);
-    } catch {
-      toast.info(exposedGetEndpoint);
     }
   };
 
