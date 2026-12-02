@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { quoteService, type QuoteRequestItem } from '../../services/quoteService';
@@ -8,6 +8,7 @@ interface RequestQuoteModalProps {
   onClose: () => void;
   productName?: string;
   productId?: string;
+  isPharmaceutical?: boolean;
   onSuccess?: (quote: QuoteRequestItem) => void;
 }
 
@@ -16,66 +17,94 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   onClose,
   productName = 'Patient Monitor',
   productId = '',
+  isPharmaceutical: defaultPharma = false,
   onSuccess,
 }) => {
   const [formData, setFormData] = useState({
     productName: productName || 'Patient Monitor',
     fullName: '',
-    companyName: '',
-    businessEmail: '',
-    phoneNumber: '',
+    institution: '',
+    jobTitle: '',
+    email: '',
+    phone: '',
+    city: '',
     quantity: 1,
-    additionalRequirements: '',
+    message: '',
+    licenceNumber: '',
+    isPharmaceutical: defaultPharma,
   });
 
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setFormData((prev) => ({
-        ...prev,
-        productName: productName || 'Patient Monitor',
-      }));
-      setSubmitted(false);
-    }
-  }, [isOpen, productName]);
 
   if (!isOpen) return null;
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    const { name, value } = e.target;
+    const { name, value, type } = e.target;
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked;
+      setFormData((prev) => ({
+        ...prev,
+        [name]: checked,
+      }));
+      return;
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: name === 'quantity' ? Math.max(1, parseInt(value, 10) || 1) : value,
     }));
   };
 
+  const resetForm = () => {
+    setFormData({
+      productName: productName || 'Patient Monitor',
+      fullName: '',
+      institution: '',
+      jobTitle: '',
+      email: '',
+      phone: '',
+      city: '',
+      quantity: 1,
+      message: '',
+      licenceNumber: '',
+      isPharmaceutical: defaultPharma,
+    });
+    setSubmitted(false);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validation
     if (!formData.fullName.trim()) {
       toast.error('Please enter your full name');
       return;
     }
-    if (!formData.companyName.trim()) {
-      toast.error('Please enter your company name');
+    if (!formData.institution.trim()) {
+      toast.error('Please enter your institution name');
       return;
     }
-    if (!formData.businessEmail.trim()) {
-      toast.error('Please enter your business email');
+    if (!formData.email.trim()) {
+      toast.error('Please enter your email');
       return;
     }
     const emailRegex = /^\S+@\S+\.\S+$/;
-    if (!emailRegex.test(formData.businessEmail.trim())) {
-      toast.error('Please enter a valid business email');
+    if (!emailRegex.test(formData.email.trim())) {
+      toast.error('Please enter a valid email');
       return;
     }
-    if (!formData.phoneNumber.trim()) {
+    if (!formData.phone.trim()) {
       toast.error('Please enter your phone number');
+      return;
+    }
+    if (formData.isPharmaceutical && !formData.licenceNumber.trim()) {
+      toast.error('Licence number is required for pharmaceutical products');
       return;
     }
 
@@ -85,11 +114,19 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
         productName: formData.productName,
         productId,
         fullName: formData.fullName,
-        companyName: formData.companyName,
-        businessEmail: formData.businessEmail,
-        phoneNumber: formData.phoneNumber,
+        institution: formData.institution,
+        companyName: formData.institution,
+        jobTitle: formData.jobTitle,
+        businessEmail: formData.email,
+        email: formData.email,
+        phoneNumber: formData.phone,
+        phone: formData.phone,
+        city: formData.city,
         quantity: formData.quantity,
-        additionalRequirements: formData.additionalRequirements,
+        message: formData.message,
+        additionalRequirements: formData.message,
+        licenceNumber: formData.licenceNumber,
+        isPharmaceutical: formData.isPharmaceutical,
         source: 'website',
       });
 
@@ -97,19 +134,8 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
       toast.success('Quote request submitted successfully!');
       if (onSuccess) onSuccess(created);
 
-      // Auto close after 1.5s
       setTimeout(() => {
-        onClose();
-        // Reset form
-        setFormData({
-          productName: productName || 'Patient Monitor',
-          fullName: '',
-          companyName: '',
-          businessEmail: '',
-          phoneNumber: '',
-          quantity: 1,
-          additionalRequirements: '',
-        });
+        handleClose();
       }, 1500);
     } catch (err: any) {
       console.error('Error submitting quote:', err);
@@ -120,15 +146,14 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
       <div
-        className="relative w-full max-w-lg rounded-2xl bg-[#121622] border border-white/10 shadow-2xl overflow-hidden p-6 sm:p-7 text-white"
+        className="relative w-full max-w-2xl rounded-2xl bg-[#121622] border border-white/10 shadow-2xl overflow-hidden p-6 sm:p-7 text-white my-auto max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute top-5 right-5 text-white/50 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10 cursor-pointer"
           title="Close"
         >
@@ -142,13 +167,12 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
             </div>
             <h3 className="text-xl font-bold text-white">Thank You!</h3>
             <p className="text-sm text-white/60 max-w-sm">
-              Your quote request for <span className="text-white font-semibold">"{formData.productName}"</span> has been received. Our team will contact you shortly.
+              Your quote request for <span className="text-white font-semibold">&quot;{formData.productName}&quot;</span> has been received. Our team will contact you shortly.
             </p>
           </div>
         ) : (
           <>
-            {/* Header */}
-            <div className="mb-6 space-y-1">
+            <div className="mb-5 space-y-1">
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 Request a Quote
               </h2>
@@ -157,10 +181,12 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
               </p>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Product / Service Name Field */}
+              {/* Product / Service Name */}
               <div>
+                <label className="block text-xs font-medium text-white/90 mb-1.5">
+                  Product / Service
+                </label>
                 <input
                   type="text"
                   name="productName"
@@ -171,11 +197,11 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                 />
               </div>
 
-              {/* Full Name & Company Name */}
+              {/* Full Name & Institution */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-white/90 mb-1.5">
-                    Full Name <span className="text-red-500">*</span>
+                    Full name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -190,32 +216,63 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-white/90 mb-1.5">
-                    Company Name <span className="text-red-500">*</span>
+                    Institution <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
-                    name="companyName"
-                    value={formData.companyName}
+                    name="institution"
+                    value={formData.institution}
                     onChange={handleChange}
-                    placeholder="Enter your company name"
+                    placeholder="Hospital, clinic, or company"
                     required
                     className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors"
                   />
                 </div>
               </div>
 
-              {/* Business Email & Phone Number */}
+              {/* Job Title & City */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-white/90 mb-1.5">
-                    Business Email <span className="text-red-500">*</span>
+                    Job title
+                  </label>
+                  <input
+                    type="text"
+                    name="jobTitle"
+                    value={formData.jobTitle}
+                    onChange={handleChange}
+                    placeholder="e.g. Procurement Manager"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-white/90 mb-1.5">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    placeholder="e.g. Baghdad"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Email & Phone */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-white/90 mb-1.5">
+                    Email <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="email"
-                    name="businessEmail"
-                    value={formData.businessEmail}
+                    name="email"
+                    value={formData.email}
                     onChange={handleChange}
-                    placeholder="Enter your business email"
+                    placeholder="Enter your email"
                     required
                     className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors"
                   />
@@ -223,12 +280,12 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium text-white/90 mb-1.5">
-                    Phone Number <span className="text-red-500">*</span>
+                    Phone <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
-                    name="phoneNumber"
-                    value={formData.phoneNumber}
+                    name="phone"
+                    value={formData.phone}
                     onChange={handleChange}
                     placeholder="Enter your phone number"
                     required
@@ -237,38 +294,70 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                 </div>
               </div>
 
-              {/* Required Quantity */}
-              <div>
-                <label className="block text-xs font-medium text-white/90 mb-1.5">
-                  Required Quantity <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  name="quantity"
-                  min="1"
-                  value={formData.quantity}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white focus:outline-none focus:border-red-500/80 transition-colors"
-                />
+              {/* Quantity & Pharmaceutical Licence */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-white/90 mb-1.5">
+                    Quantity <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    value={formData.quantity}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white focus:outline-none focus:border-red-500/80 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-white/90 mb-1.5">
+                    Licence number{' '}
+                    <span className="text-[10px] text-white/50">
+                      (required for pharma only)
+                    </span>
+                    {formData.isPharmaceutical && <span className="text-red-500"> *</span>}
+                  </label>
+                  <input
+                    type="text"
+                    name="licenceNumber"
+                    value={formData.licenceNumber}
+                    onChange={handleChange}
+                    required={formData.isPharmaceutical}
+                    placeholder="e.g. PH-LIC-2025-441"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors"
+                  />
+                </div>
               </div>
 
-              {/* Additional Requirements */}
+              {/* Pharma Toggle */}
+              <label className="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  name="isPharmaceutical"
+                  checked={formData.isPharmaceutical}
+                  onChange={handleChange}
+                  className="rounded border-white/20 bg-[#191f30] text-[#F68E2D] focus:ring-[#F68E2D]"
+                />
+                <span>This quote is for a pharmaceutical product (Licence number required)</span>
+              </label>
+
+              {/* Message */}
               <div>
                 <label className="block text-xs font-medium text-white/90 mb-1.5">
-                  Additional Requirements <span className="text-red-500">*</span>
+                  Message
                 </label>
                 <textarea
-                  name="additionalRequirements"
+                  name="message"
                   rows={3}
-                  value={formData.additionalRequirements}
+                  value={formData.message}
                   onChange={handleChange}
-                  placeholder="Tell us more about your requirements"
+                  placeholder="Enter your message or specifications..."
                   className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-red-500/80 transition-colors resize-none"
                 />
               </div>
 
-              {/* Submit Button (Maroon/Red button matching screenshot) */}
               <div className="pt-2">
                 <button
                   type="submit"

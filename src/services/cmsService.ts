@@ -1540,6 +1540,14 @@ export interface ShopProductSpecification {
   value: BilingualText;
 }
 
+export const SHOP_DIVISIONS = [
+  'Projects Innovator',
+  'Attractive',
+  'Medics Innovator',
+] as const;
+
+export const SHOP_CERTIFICATION_PRESETS = ['CE', 'FDA', 'ISO'] as const;
+
 export interface ShopProductCard {
   id?: string;
   slug?: string;
@@ -1551,19 +1559,41 @@ export interface ShopProductCard {
   productDescription: BilingualText;
   specifications: ShopProductSpecification[];
   badges: ShopProductBadge[];
+  categories?: string[];
+  category?: string;
+  countryOfOrigin?: string;
+  certifications?: string[];
+  productType?: 'Quote Only' | 'Fixed Price' | string;
+  priceUsd?: string;
+  verificationRequired?: boolean;
+  mohRegistrationNo?: string;
+  genericName?: string;
+  dosageFormStrength?: string;
+  warranty?: string;
+  division?: string;
   buttonText: BilingualText;
   buttonUrl: string;
+}
+
+export interface ShopDivisionTag {
+  division: string;
+  count: number;
 }
 
 export interface ShopHeaderSection {
   title: BilingualText;
   description: BilingualText;
   products: ShopProductCard[];
+  allProducts?: ShopProductCard[];
 }
 
 export interface CmsShopData {
   _id?: string;
   headerSection: ShopHeaderSection;
+  availableDivisions?: ShopDivisionTag[];
+  divisionTags?: string[];
+  totalProducts?: number;
+  filteredCount?: number;
   updatedAt?: string;
 }
 
@@ -2394,6 +2424,18 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b1-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
           { id: 'b1-3', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
+        categories: ['Medical Equipment', 'Patient Monitoring'],
+        category: 'Medical Equipment',
+        countryOfOrigin: 'Germany',
+        certifications: ['CE', 'FDA', 'ISO'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '2 Years Manufacturer Warranty & 24/7 Technical Support',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -2434,6 +2476,18 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b2-1', en: 'CE Certified', ar: 'معتمد من CE' },
           { id: 'b2-2', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
+        categories: ['Medical Equipment', 'Ultrasound & Diagnostics'],
+        category: 'Medical Equipment',
+        countryOfOrigin: 'Japan',
+        certifications: ['CE', 'ISO'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '3 Years On-site Warranty & Calibration Included',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -2474,6 +2528,18 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b3-1', en: 'CE Certified', ar: 'معتمد من CE' },
           { id: 'b3-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
         ],
+        categories: ['Healthcare Solutions', 'Infusion & ICU'],
+        category: 'Healthcare Solutions',
+        countryOfOrigin: 'USA',
+        certifications: ['CE', 'FDA'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '2 Years Standard Warranty',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -5072,15 +5138,23 @@ export const cmsService = {
   },
 
   // CMS Shop Services
-  async getCmsShop(): Promise<CmsShopData> {
+  async getCmsShop(params?: { division?: string; category?: string; search?: string }): Promise<CmsShopData> {
     try {
-      const res = await cmsFetch(`${API_BASE}/api/cms/shop`);
+      const qs = new URLSearchParams();
+      if (params?.division && params.division !== 'all') qs.append('division', params.division);
+      if (params?.category && params.category !== 'all') qs.append('category', params.category);
+      if (params?.search && params.search.trim()) qs.append('search', params.search.trim());
+      const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+
+      const res = await cmsFetch(`${API_BASE}/api/cms/shop${queryStr}`);
       if (!res.ok) {
         throw new Error(`HTTP error ${res.status}`);
       }
       const data = await res.json();
       if (data && data.success && data.data) {
-        localStorage.setItem(SHOP_CACHE_KEY, JSON.stringify(data.data));
+        if (!queryStr) {
+          localStorage.setItem(SHOP_CACHE_KEY, JSON.stringify(data.data));
+        }
         return data.data;
       }
       throw new Error('Invalid response structure');
@@ -5096,6 +5170,53 @@ export const cmsService = {
       }
       return initialCmsShopData;
     }
+  },
+
+  async filterCmsShop(params: {
+    division?: string;
+    category?: string;
+    productType?: string;
+    search?: string;
+  }): Promise<ShopProductCard[]> {
+    try {
+      const qs = new URLSearchParams();
+      if (params.division && params.division !== 'all') qs.append('division', params.division);
+      if (params.category && params.category !== 'all') qs.append('category', params.category);
+      if (params.productType && params.productType !== 'all') qs.append('productType', params.productType);
+      if (params.search && params.search.trim()) qs.append('search', params.search.trim());
+
+      const res = await cmsFetch(`${API_BASE}/api/cms/shop/filter?${qs.toString()}`, undefined, true);
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json?.data?.products)) {
+          return json.data.products;
+        }
+      }
+    } catch {
+      // Fallback to client-side filtering on cached shop data
+    }
+
+    const shop = await this.getCmsShop();
+    const list = shop?.headerSection?.products || [];
+    const divNorm = (params.division || '').trim().toLowerCase();
+    const catNorm = (params.category || '').trim().toLowerCase();
+    const searchNorm = (params.search || '').trim().toLowerCase();
+
+    return list.filter((p) => {
+      if (divNorm && divNorm !== 'all') {
+        const pd = (p.division || '').trim().toLowerCase();
+        if (!pd || (!pd.includes(divNorm) && !divNorm.includes(pd))) return false;
+      }
+      if (catNorm && catNorm !== 'all') {
+        const cats = [...(p.categories || []), p.category || ''].map((c) => c.toLowerCase());
+        if (!cats.some((c) => c.includes(catNorm))) return false;
+      }
+      if (searchNorm) {
+        const hay = `${p.name?.en || ''} ${p.name?.ar || ''} ${p.brand?.en || ''} ${p.division || ''}`.toLowerCase();
+        if (!hay.includes(searchNorm)) return false;
+      }
+      return true;
+    });
   },
 
   async updateCmsShop(data: CmsShopData): Promise<CmsShopData> {

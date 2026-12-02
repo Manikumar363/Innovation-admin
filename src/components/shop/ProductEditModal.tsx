@@ -15,10 +15,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { uploadService } from '../../services/uploadService';
-import type {
-  ShopProductCard,
-  ShopProductBadge,
-  ShopProductSpecification,
+import {
+  SHOP_DIVISIONS,
+  SHOP_CERTIFICATION_PRESETS,
+  type ShopProductCard,
+  type ShopProductBadge,
+  type ShopProductSpecification,
 } from '../../services/cmsService';
 
 interface ProductEditModalProps {
@@ -26,6 +28,8 @@ interface ProductEditModalProps {
   onClose: () => void;
   product: ShopProductCard | null;
   onSave: (updatedProduct: ShopProductCard) => Promise<void>;
+  mode?: 'add' | 'edit';
+  availableDivisions?: string[];
 }
 
 export const ProductEditModal: React.FC<ProductEditModalProps> = ({
@@ -33,16 +37,22 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   onClose,
   product,
   onSave,
+  mode = 'edit',
+  availableDivisions = [],
 }) => {
   const primaryFileInputRef = useRef<HTMLInputElement>(null);
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
 
   // Active Tab: 'images' | 'info' | 'specs' | 'badges'
-  const [activeTab, setActiveTab] = useState<'images' | 'info' | 'specs' | 'badges'>('images');
+  const [activeTab, setActiveTab] = useState<'images' | 'info' | 'specs' | 'badges'>(
+    mode === 'add' ? 'info' : 'images'
+  );
 
   // Form State
   const [formData, setFormData] = useState<ShopProductCard | null>(null);
   const [newImageUrl, setNewImageUrl] = useState<string>('');
+  const [newCategoryInput, setNewCategoryInput] = useState<string>('');
+  const [newOtherCertInput, setNewOtherCertInput] = useState<string>('');
   const [isUploadingPrimary, setIsUploadingPrimary] = useState<boolean>(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -65,19 +75,44 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         ? [product.image]
         : [];
 
+      const existingCategories = Array.isArray(product.categories) && product.categories.length > 0
+        ? [...product.categories]
+        : product.category
+        ? [product.category]
+        : [];
+      const existingCerts = Array.isArray(product.certifications) && product.certifications.length > 0
+        ? [...product.certifications]
+        : Array.isArray(product.badges)
+        ? product.badges.map((b) => b.en).filter(Boolean)
+        : [];
+
       setFormData({
         ...product,
         image: existingImages[0] || product.image || '',
         images: existingImages,
         specifications: Array.isArray(product.specifications) ? [...product.specifications] : [],
         badges: Array.isArray(product.badges) ? [...product.badges] : [],
+        categories: existingCategories,
+        category: existingCategories[0] || product.category || '',
+        countryOfOrigin: product.countryOfOrigin || '',
+        certifications: existingCerts,
+        productType: product.productType || 'Quote Only',
+        priceUsd: product.priceUsd || '',
+        verificationRequired: Boolean(product.verificationRequired),
+        mohRegistrationNo: product.mohRegistrationNo || '',
+        genericName: product.genericName || '',
+        dosageFormStrength: product.dosageFormStrength || '',
+        warranty: product.warranty || '',
+        division: product.division || '',
       });
-      setActiveTab('images');
+      setActiveTab(mode === 'add' ? 'info' : 'images');
       setNewImageUrl('');
+      setNewCategoryInput('');
+      setNewOtherCertInput('');
     } else {
       setFormData(null);
     }
-  }, [product, isOpen]);
+  }, [product, isOpen, mode]);
 
   if (!isOpen || !formData) return null;
 
@@ -295,11 +330,76 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
     });
   };
 
+  // Categories helpers
+  const handleAddCategory = () => {
+    const trimmed = newCategoryInput.trim();
+    if (!trimmed) return;
+    setFormData((prev) => {
+      if (!prev) return prev;
+      const existing = prev.categories || [];
+      if (existing.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+        return prev;
+      }
+      const next = [...existing, trimmed];
+      return { ...prev, categories: next, category: next[0] || '' };
+    });
+    setNewCategoryInput('');
+  };
+
+  const handleRemoveCategory = (cat: string) => {
+    setFormData((prev) => {
+      if (!prev) return prev;
+      const next = (prev.categories || []).filter((c) => c !== cat);
+      return { ...prev, categories: next, category: next[0] || '' };
+    });
+  };
+
+  // Certifications (CE / FDA / ISO / other) helpers
+  const handleToggleCertification = (cert: string) => {
+    setFormData((prev) => {
+      if (!prev) return prev;
+      const current = prev.certifications || [];
+      const exists = current.some((c) => c.toLowerCase() === cert.toLowerCase());
+      const nextCerts = exists
+        ? current.filter((c) => c.toLowerCase() !== cert.toLowerCase())
+        : [...current, cert];
+
+      const existingBadges = prev.badges || [];
+      const nextBadges = exists
+        ? existingBadges.filter((b) => b.en.toLowerCase() !== cert.toLowerCase() && !b.en.toLowerCase().startsWith(`${cert.toLowerCase()} `))
+        : existingBadges.some((b) => b.en.toLowerCase() === cert.toLowerCase())
+        ? existingBadges
+        : [...existingBadges, { id: `badge-${Date.now()}-${cert}`, en: cert, ar: cert }];
+
+      return { ...prev, certifications: nextCerts, badges: nextBadges };
+    });
+  };
+
+  const handleAddOtherCertification = () => {
+    const trimmed = newOtherCertInput.trim();
+    if (!trimmed) return;
+    setFormData((prev) => {
+      if (!prev) return prev;
+      const current = prev.certifications || [];
+      if (current.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+        return prev;
+      }
+      const nextCerts = [...current, trimmed];
+      const existingBadges = prev.badges || [];
+      const nextBadges = existingBadges.some((b) => b.en.toLowerCase() === trimmed.toLowerCase())
+        ? existingBadges
+        : [...existingBadges, { id: `badge-${Date.now()}`, en: trimmed, ar: trimmed }];
+      return { ...prev, certifications: nextCerts, badges: nextBadges };
+    });
+    setNewOtherCertInput('');
+  };
+
   // Submit & Save
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name?.en?.trim() && !formData.name?.ar?.trim()) {
       toast.error('Product Name is required');
+      setActiveTab('info');
       return;
     }
 
@@ -308,16 +408,25 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       // Ensure primary image matches images[0] if exists
       const imagesList = formData.images && formData.images.length > 0 ? formData.images : [];
       const primaryImage = imagesList[0] || formData.image || '';
+      const categories = formData.categories || [];
+      const certifications = formData.certifications || [];
 
       const cleanedProduct: ShopProductCard = {
         ...formData,
         image: primaryImage,
         images: imagesList.length > 0 ? imagesList : (primaryImage ? [primaryImage] : []),
         slug: formData.slug || formData.id || 'product',
+        categories,
+        category: categories[0] || formData.category || '',
+        certifications,
       };
 
       await onSave(cleanedProduct);
-      toast.success('Product and images updated successfully!');
+      toast.success(
+        mode === 'add'
+          ? 'Product added successfully!'
+          : 'Product and images updated successfully!'
+      );
       onClose();
     } catch (err: any) {
       console.error('Error saving product:', err);
@@ -326,6 +435,14 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       setIsSaving(false);
     }
   };
+
+  const divisionChoices = Array.from(
+    new Set([
+      ...SHOP_DIVISIONS,
+      ...availableDivisions.filter(Boolean),
+      ...(formData.division ? [formData.division] : []),
+    ])
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
@@ -339,7 +456,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-white">
-                  Edit Product & Image Gallery
+                  {mode === 'add' ? 'Add New Shop Product' : 'Edit Product & Image Gallery'}
                 </h2>
                 <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-emerald-400 border border-white/10">
                   {formData.slug || formData.id}
@@ -744,6 +861,315 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                 </div>
               </div>
 
+              {/* DIVISION & CATEGORIES */}
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-4">
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Division &amp; Categories
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Division *
+                    </label>
+                    <select
+                      value={formData.division || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, division: e.target.value } : p))
+                      }
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="" className="bg-[#0d1226]">
+                        Select Division...
+                      </option>
+                      {divisionChoices.map((div) => (
+                        <option key={div} value={div} className="bg-[#0d1226]">
+                          {div}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Country of Origin
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.countryOfOrigin || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, countryOfOrigin: e.target.value } : p))
+                      }
+                      placeholder="e.g. Germany, Japan, USA"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Categories */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-white/70 block">
+                    Categories
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newCategoryInput}
+                      onChange={(e) => setNewCategoryInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddCategory();
+                        }
+                      }}
+                      placeholder="Type a category (e.g. Patient Monitoring) and click Add"
+                      className="flex-1 px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCategory}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </button>
+                  </div>
+
+                  {formData.categories && formData.categories.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {formData.categories.map((cat) => (
+                        <span
+                          key={cat}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                        >
+                          {cat}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCategory(cat)}
+                            className="text-emerald-300/70 hover:text-red-400 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* PRICING, TYPE, VERIFICATION & WARRANTY */}
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-4">
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Product Type, Pricing, Verification &amp; Warranty
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Product Type
+                    </label>
+                    <select
+                      value={formData.productType || 'Quote Only'}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, productType: e.target.value } : p))
+                      }
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="Quote Only" className="bg-[#0d1226]">
+                        Quote Only
+                      </option>
+                      <option value="Fixed Price" className="bg-[#0d1226]">
+                        Fixed Price
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Price (USD)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.priceUsd || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, priceUsd: e.target.value } : p))
+                      }
+                      placeholder={formData.productType === 'Fixed Price' ? 'e.g. 4500.00' : 'Optional for Quote Only'}
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Verification Required
+                    </label>
+                    <select
+                      value={formData.verificationRequired ? 'yes' : 'no'}
+                      onChange={(e) =>
+                        setFormData((p) =>
+                          p ? { ...p, verificationRequired: e.target.value === 'yes' } : p
+                        )
+                      }
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="yes" className="bg-[#0d1226]">
+                        Yes
+                      </option>
+                      <option value="no" className="bg-[#0d1226]">
+                        No
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-white/70 block mb-1">
+                    Warranty / After-Sales (EN)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.warranty || ''}
+                    onChange={(e) =>
+                      setFormData((p) => (p ? { ...p, warranty: e.target.value } : p))
+                    }
+                    placeholder="e.g. 2 Years Manufacturer Warranty & 24/7 Technical Support"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* CERTIFICATIONS (CE / FDA / ISO / OTHER) */}
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Certifications (CE / FDA / ISO / Other)
+                </h4>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {SHOP_CERTIFICATION_PRESETS.map((cert) => {
+                    const active = (formData.certifications || []).some(
+                      (c) => c.toLowerCase() === cert.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={cert}
+                        type="button"
+                        onClick={() => handleToggleCertification(cert)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#F68E2D] text-white border-[#F68E2D] shadow'
+                            : 'bg-black/30 text-white/70 border-white/10 hover:text-white'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {cert}
+                      </button>
+                    );
+                  })}
+
+                  <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
+                    <input
+                      type="text"
+                      value={newOtherCertInput}
+                      onChange={(e) => setNewOtherCertInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddOtherCertification();
+                        }
+                      }}
+                      placeholder="Other certification (e.g. ISO 13485)"
+                      className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddOtherCertification}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white cursor-pointer"
+                    >
+                      Add Other
+                    </button>
+                  </div>
+                </div>
+
+                {formData.certifications && formData.certifications.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {formData.certifications.map((cert) => (
+                      <span
+                        key={cert}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                      >
+                        {cert}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCertification(cert)}
+                          className="hover:text-red-400 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* PHARMA ONLY FIELDS */}
+              <div className="p-4 rounded-xl bg-purple-500/[0.04] border border-purple-500/20 space-y-3">
+                <h4 className="text-xs font-bold text-purple-300 uppercase tracking-wider">
+                  Pharmaceutical Information (Pharma Only)
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      MOH Registration No. (pharma only)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.mohRegistrationNo || ''}
+                      onChange={(e) =>
+                        setFormData((p) =>
+                          p ? { ...p, mohRegistrationNo: e.target.value } : p
+                        )
+                      }
+                      placeholder="e.g. MOH-PH-2025-102"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Generic Name (pharma only)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.genericName || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, genericName: e.target.value } : p))
+                      }
+                      placeholder="e.g. Amoxicillin Trihydrate"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Dosage Form / Strength (pharma only)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.dosageFormStrength || ''}
+                      onChange={(e) =>
+                        setFormData((p) =>
+                          p ? { ...p, dosageFormStrength: e.target.value } : p
+                        )
+                      }
+                      placeholder="e.g. 500mg Capsule / 100ml Vial"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* SHORT DESCRIPTIONS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -1052,7 +1478,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    Save Product Changes
+                    {mode === 'add' ? 'Add Product' : 'Save Product Changes'}
                   </>
                 )}
               </button>

@@ -56,6 +56,7 @@ import { ImageUploadField } from '../components/ui/ImageUploadField';
 import { MultiImageGalleryField } from '../components/ui/MultiImageGalleryField';
 import { HtmlContentEditor } from '../components/ui/HtmlContentEditor';
 import { ExcelBulkImportModal } from '../components/shop/ExcelBulkImportModal';
+import { ProductEditModal } from '../components/shop/ProductEditModal';
 import { downloadShopProductsExcelTemplate } from '../services/excelShopImportService';
 import {
   LucideIconSelect,
@@ -97,6 +98,7 @@ import {
   type ShopProductBadge,
   type ShopProductSpecification,
   initialCmsShopData,
+  SHOP_DIVISIONS,
   type CmsProjectsData,
   type ProjectCard,
   initialCmsProjectsData,
@@ -521,11 +523,33 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           : prod.image
             ? [prod.image]
             : [];
+        const cats = Array.isArray(prod.categories) && prod.categories.length > 0
+          ? prod.categories
+          : prod.category
+            ? [prod.category]
+            : [];
+        const certs = Array.isArray(prod.certifications) && prod.certifications.length > 0
+          ? prod.certifications
+          : Array.isArray(prod.badges)
+            ? prod.badges.map((b) => b.en).filter(Boolean)
+            : [];
         return {
           ...prod,
           slug: prod.slug || '',
           image: imgs[0] || prod.image || '',
           images: imgs,
+          categories: cats,
+          category: cats[0] || prod.category || '',
+          certifications: certs,
+          productType: prod.productType || 'Quote Only',
+          priceUsd: prod.priceUsd || '',
+          verificationRequired: Boolean(prod.verificationRequired),
+          countryOfOrigin: prod.countryOfOrigin || '',
+          mohRegistrationNo: prod.mohRegistrationNo || '',
+          genericName: prod.genericName || '',
+          dosageFormStrength: prod.dosageFormStrength || '',
+          warranty: prod.warranty || '',
+          division: prod.division || '',
           productDescription: prod.productDescription || {
             en: prod.description?.en ? `<p>${prod.description.en}</p>` : '',
             ar: prod.description?.ar ? `<p>${prod.description.ar}</p>` : '',
@@ -603,6 +627,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
   const [previewShopProductIndex, setPreviewShopProductIndex] = useState<number | null>(null);
   const [previewShopGalleryIndex, setPreviewShopGalleryIndex] = useState<number>(0);
   const [isExcelImportModalOpen, setIsExcelImportModalOpen] = useState<boolean>(false);
+  const [shopDivisionFilter, setShopDivisionFilter] = useState<string>('all');
+  const [previewShopDivision, setPreviewShopDivision] = useState<string>('all');
+  const [isShopProductModalOpen, setIsShopProductModalOpen] = useState<boolean>(false);
+  const [shopModalMode, setShopModalMode] = useState<'add' | 'edit'>('add');
+  const [activeShopModalProduct, setActiveShopModalProduct] = useState<ShopProductCard | null>(null);
 
   // Navigation mode: 'grid' (overview cards) or 'editor' (editing entire page)
   const [viewMode, setViewMode] = useState<'grid' | 'editor'>('grid');
@@ -1004,7 +1033,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
   // Section 1: Shop Products Handlers
   const handleAddProduct = () => {
-    const newProduct: ShopProductCard = {
+    setShopModalMode('add');
+    setActiveShopModalProduct({
       id: `prod-${Date.now()}`,
       slug: '',
       image: '',
@@ -1013,21 +1043,52 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       name: { en: '', ar: '' },
       description: { en: '', ar: '' },
       productDescription: { en: '', ar: '' },
-      specifications: [
-        { id: `spec-${Date.now()}-1`, label: { en: '', ar: '' }, value: { en: '', ar: '' } },
-      ],
-      badges: [{ id: `badge-${Date.now()}-1`, en: 'CE Certified', ar: 'معتمد من CE' }],
+      specifications: [],
+      badges: [],
+      categories: [],
+      category: '',
+      countryOfOrigin: '',
+      certifications: [],
+      productType: 'Quote Only',
+      priceUsd: '',
+      verificationRequired: true,
+      mohRegistrationNo: '',
+      genericName: '',
+      dosageFormStrength: '',
+      warranty: '',
+      division: 'Medics Innovator',
       buttonText: { en: 'Request a Quote', ar: 'طلب عرض أسعار' },
       buttonUrl: '/contact',
-    };
-    setShopData((prev) => ({
-      ...prev,
+    });
+    setIsShopProductModalOpen(true);
+  };
+
+  const handleOpenEditShopModal = (product: ShopProductCard) => {
+    setShopModalMode('edit');
+    setActiveShopModalProduct(product);
+    setIsShopProductModalOpen(true);
+  };
+
+  const handleSaveShopModalProduct = async (savedProduct: ShopProductCard) => {
+    const existing = shopData.headerSection?.products || [];
+    const nextList =
+      shopModalMode === 'add'
+        ? [...existing, savedProduct]
+        : existing.map((p) =>
+            (p.id && savedProduct.id && p.id === savedProduct.id) ||
+            (p.slug && savedProduct.slug && p.slug === savedProduct.slug)
+              ? savedProduct
+              : p
+          );
+    const nextShopData: CmsShopData = {
+      ...shopData,
       headerSection: {
-        ...prev.headerSection,
-        products: [...(prev.headerSection?.products || []), newProduct],
+        ...shopData.headerSection,
+        products: nextList,
       },
-    }));
-    toast.success('New product added');
+    };
+    const updated = await cmsService.updateCmsShop(nextShopData);
+    setShopData(ensureShopDefaults(updated));
   };
 
   const handleRemoveProduct = (index: number) => {
@@ -4174,6 +4235,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <FileSpreadsheet className="w-3.5 h-3.5" />
                         Excel Import
                       </button>
+                      <Link
+                        to="/shop"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F68E2D] hover:bg-[#e28124] text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                        title="Open Dedicated Shop Dashboard"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        Open Shop
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleOpenPageEditor('shop')}
@@ -10914,18 +10983,80 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         </div>
                       </div>
 
+                      {/* Division Filter Pills */}
+                      {(() => {
+                        const divs = Array.from(
+                          new Set([
+                            ...SHOP_DIVISIONS,
+                            ...shopData.headerSection.products
+                              .map((p) => (p.division || '').trim())
+                              .filter(Boolean),
+                          ])
+                        );
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-black/25 border border-white/10 mb-4 text-xs">
+                            <span className="text-[11px] font-semibold text-white/50 px-1.5">
+                              Division Filter:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShopDivisionFilter('all')}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                shopDivisionFilter === 'all'
+                                  ? 'bg-[#F68E2D] text-white shadow-sm'
+                                  : 'bg-white/5 text-white/70 hover:text-white'
+                              }`}
+                            >
+                              All ({shopData.headerSection.products.length})
+                            </button>
+                            {divs.map((div) => {
+                              const count = shopData.headerSection.products.filter(
+                                (p) => (p.division || '').trim().toLowerCase() === div.toLowerCase()
+                              ).length;
+                              return (
+                                <button
+                                  key={div}
+                                  type="button"
+                                  onClick={() => setShopDivisionFilter(div)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                    shopDivisionFilter.toLowerCase() === div.toLowerCase()
+                                      ? 'bg-[#F68E2D] text-white shadow-sm'
+                                      : 'bg-white/5 text-white/70 hover:text-white'
+                                  }`}
+                                >
+                                  {div} ({count})
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
                       <div className="grid grid-cols-1 gap-6">
-                        {shopData.headerSection.products.map((product, pIdx) => (
+                        {shopData.headerSection.products
+                          .map((product, pIdx) => ({ product, pIdx }))
+                          .filter(({ product }) => {
+                            if (shopDivisionFilter === 'all') return true;
+                            const pd = (product.division || '').trim().toLowerCase();
+                            const target = shopDivisionFilter.trim().toLowerCase();
+                            return Boolean(pd && (pd.includes(target) || target.includes(pd)));
+                          })
+                          .map(({ product, pIdx }) => (
                           <div
                             key={product.id || `prod-${pIdx}`}
                             className="bg-[#12162e] border border-white/10 hover:border-white/20 rounded-xl p-5 space-y-5 transition-all shadow-lg"
                           >
                             {/* Product Header */}
                             <div className="flex items-center justify-between pb-3 border-b border-white/5">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/10 border border-orange-500/30 text-orange-400">
                                   Product #{pIdx + 1}
                                 </span>
+                                {product.division && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F68E2D]/20 text-[#F68E2D] border border-[#F68E2D]/30">
+                                    {product.division}
+                                  </span>
+                                )}
                                 <span className="text-xs font-semibold text-white">
                                   {activeLangTab === 'ar' ? (product.name?.ar || 'منتج جديد') : (product.name?.en || 'New Product')}
                                 </span>
@@ -10935,14 +11066,23 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                   </span>
                                 )}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveProduct(pIdx)}
-                                className="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
-                                title="Remove Product"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditShopModal(product)}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3" /> Edit Catalog &amp; Pharma Fields
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveProduct(pIdx)}
+                                  className="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
+                                  title="Remove Product"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
 
                             {/* Multiple Product Images Gallery */}
@@ -16795,8 +16935,57 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         {shopData.headerSection.description[previewLang]}
                       </p>
 
+                      {/* Division Filter Pills in Shop Preview */}
+                      {(() => {
+                        const divs = Array.from(
+                          new Set([
+                            ...SHOP_DIVISIONS,
+                            ...shopData.headerSection.products
+                              .map((p) => (p.division || '').trim())
+                              .filter(Boolean),
+                          ])
+                        );
+                        return (
+                          <div className="flex flex-wrap items-center gap-2 pt-3">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewShopDivision('all')}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                                previewShopDivision === 'all'
+                                  ? 'bg-[#F68E2D] text-white shadow'
+                                  : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
+                              }`}
+                            >
+                              {previewLang === 'ar' ? 'الكل' : 'All Divisions'}
+                            </button>
+                            {divs.map((div) => (
+                              <button
+                                key={div}
+                                type="button"
+                                onClick={() => setPreviewShopDivision(div)}
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                                  previewShopDivision.toLowerCase() === div.toLowerCase()
+                                    ? 'bg-[#F68E2D] text-white shadow'
+                                    : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
+                                }`}
+                              >
+                                {div}
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()}
+
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
-                        {shopData.headerSection.products.map((product, idx) => {
+                        {shopData.headerSection.products
+                          .map((product, idx) => ({ product, idx }))
+                          .filter(({ product }) => {
+                            if (previewShopDivision === 'all') return true;
+                            const pd = (product.division || '').trim().toLowerCase();
+                            const target = previewShopDivision.trim().toLowerCase();
+                            return Boolean(pd && (pd.includes(target) || target.includes(pd)));
+                          })
+                          .map(({ product, idx }) => {
                           const galleryCount =
                             Array.isArray(product.images) && product.images.length > 0
                               ? product.images.length
@@ -18410,6 +18599,23 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         onImportSuccess={(updatedShopData) => {
           setShopData(ensureShopDefaults(updatedShopData));
         }}
+      />
+
+      {/* ADD / EDIT PRODUCT MODAL (ALL SHOP & PHARMA FIELDS) */}
+      <ProductEditModal
+        isOpen={isShopProductModalOpen}
+        onClose={() => setIsShopProductModalOpen(false)}
+        product={activeShopModalProduct}
+        mode={shopModalMode}
+        availableDivisions={Array.from(
+          new Set([
+            ...SHOP_DIVISIONS,
+            ...(shopData.headerSection?.products || [])
+              .map((p) => (p.division || '').trim())
+              .filter(Boolean),
+          ])
+        )}
+        onSave={handleSaveShopModalProduct}
       />
     </DashboardLayout>
   );

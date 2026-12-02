@@ -778,8 +778,17 @@ export const parseShopProductsExcelFile = async (
     }
 
     // 10. Product Type & Pricing - Column M & N
-    const productType = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE, 'Product type');
+    const productType = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE, 'Product type') || 'Quote Only';
     const price = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRICE_USD, 'Price (USD)');
+    const verificationRaw = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED, 'Verification required');
+    const verificationRequired = /^(yes|true|1|y)$/i.test(verificationRaw);
+    const division = getCellValue(row, 'Division', 'Division *') || shopSection;
+    const parsedCategories = category
+      ? category.split(/[,|\n]/).map((c) => c.trim()).filter(Boolean)
+      : [];
+    const parsedCertifications = certsRaw
+      ? certsRaw.split(/[,|\n]/).map((c) => c.trim()).filter(Boolean)
+      : badges.map((b) => b.en).filter(Boolean);
 
     const isFixedPrice = /fixed/i.test(productType) && price && Number(price) > 0;
     const buttonTextEn = isFixedPrice ? `Order ($${price})` : 'Request a Quote';
@@ -813,6 +822,18 @@ export const parseShopProductsExcelFile = async (
         },
         specifications,
         badges,
+        categories: parsedCategories,
+        category: parsedCategories[0] || '',
+        countryOfOrigin,
+        certifications: parsedCertifications,
+        productType,
+        priceUsd: price,
+        verificationRequired,
+        mohRegistrationNo: mohReg,
+        genericName,
+        dosageFormStrength: dosage,
+        warranty,
+        division,
         buttonText: {
           en: buttonTextEn,
           ar: buttonTextAr,
@@ -852,31 +873,38 @@ export const exportCurrentShopProductsToExcel = (products: ShopProductCard[]): v
     const specsString = (prod.specifications || [])
       .map((s) => `${s.label.en}: ${s.value.en}`)
       .join('\n');
-    const badgesString = (prod.badges || []).map((b) => b.en).join(', ');
+    const badgesString =
+      prod.certifications && prod.certifications.length > 0
+        ? prod.certifications.join(', ')
+        : (prod.badges || []).map((b) => b.en).join(', ');
+    const categoriesString =
+      prod.categories && prod.categories.length > 0
+        ? prod.categories.join(', ')
+        : prod.category || prod.badges?.[0]?.en || prod.brand?.en || '';
     const allImages = (prod.images && prod.images.length > 0)
       ? prod.images.join(', ')
       : (prod.image || '');
 
     return {
       [OFFICIAL_EXCEL_COLUMNS.SKU]: prod.slug || prod.id || '',
-      [OFFICIAL_EXCEL_COLUMNS.SHOP_SECTION]: 'Medical Equipment',
-      [OFFICIAL_EXCEL_COLUMNS.CATEGORY]: prod.badges?.[0]?.en || prod.brand?.en || '',
+      [OFFICIAL_EXCEL_COLUMNS.SHOP_SECTION]: prod.division || 'Medical Equipment',
+      [OFFICIAL_EXCEL_COLUMNS.CATEGORY]: categoriesString,
       [OFFICIAL_EXCEL_COLUMNS.PRODUCT_NAME_EN]: prod.name?.en || '',
       [OFFICIAL_EXCEL_COLUMNS.PRODUCT_NAME_AR]: prod.name?.ar || '',
       [OFFICIAL_EXCEL_COLUMNS.BRAND_MANUFACTURER]: prod.brand?.en || '',
-      [OFFICIAL_EXCEL_COLUMNS.COUNTRY_OF_ORIGIN]: '',
+      [OFFICIAL_EXCEL_COLUMNS.COUNTRY_OF_ORIGIN]: prod.countryOfOrigin || '',
       [OFFICIAL_EXCEL_COLUMNS.SHORT_DESC_EN]: prod.description?.en || '',
       [OFFICIAL_EXCEL_COLUMNS.SHORT_DESC_AR]: prod.description?.ar || '',
       [OFFICIAL_EXCEL_COLUMNS.FULL_DESC_EN]: prod.productDescription?.en || '',
       [OFFICIAL_EXCEL_COLUMNS.KEY_SPECS_EN]: specsString,
       [OFFICIAL_EXCEL_COLUMNS.CERTIFICATIONS]: badgesString,
-      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Quote Only',
-      [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: '',
-      [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: 'Yes',
-      [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: '',
-      [OFFICIAL_EXCEL_COLUMNS.GENERIC_NAME]: '',
-      [OFFICIAL_EXCEL_COLUMNS.DOSAGE_FORM]: '',
-      [OFFICIAL_EXCEL_COLUMNS.WARRANTY]: '',
+      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: prod.productType || 'Quote Only',
+      [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: prod.priceUsd || '',
+      [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: prod.verificationRequired ? 'Yes' : 'No',
+      [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: prod.mohRegistrationNo || '',
+      [OFFICIAL_EXCEL_COLUMNS.GENERIC_NAME]: prod.genericName || '',
+      [OFFICIAL_EXCEL_COLUMNS.DOSAGE_FORM]: prod.dosageFormStrength || '',
+      [OFFICIAL_EXCEL_COLUMNS.WARRANTY]: prod.warranty || '',
       [OFFICIAL_EXCEL_COLUMNS.IMAGE_FILE_NAMES]: allImages,
       [OFFICIAL_EXCEL_COLUMNS.DATASHEET_FILE]: '',
       [OFFICIAL_EXCEL_COLUMNS.NOTES]: '',

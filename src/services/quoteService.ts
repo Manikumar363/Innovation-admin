@@ -7,11 +7,19 @@ export interface QuoteRequestItem {
   productName: string;
   productId?: string;
   fullName: string;
+  institution?: string;
   companyName: string;
+  jobTitle?: string;
   businessEmail: string;
+  email?: string;
   phoneNumber: string;
+  phone?: string;
+  city?: string;
   quantity: number;
+  message?: string;
   additionalRequirements?: string;
+  licenceNumber?: string;
+  isPharmaceutical?: boolean;
   status: QuoteStatus;
   adminNotes?: string;
   source?: string;
@@ -40,11 +48,19 @@ export interface CreateQuotePayload {
   productName: string;
   productId?: string;
   fullName: string;
-  companyName: string;
-  businessEmail: string;
-  phoneNumber: string;
+  institution?: string;
+  companyName?: string;
+  jobTitle?: string;
+  businessEmail?: string;
+  email?: string;
+  phoneNumber?: string;
+  phone?: string;
+  city?: string;
   quantity: number;
+  message?: string;
   additionalRequirements?: string;
+  licenceNumber?: string;
+  isPharmaceutical?: boolean;
   source?: string;
 }
 

@@ -16,6 +16,9 @@ import {
   UserCheck,
   Send,
   X,
+  MapPin,
+  Briefcase,
+  ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { DashboardLayout } from '../components/ui/dashboard-layout';
@@ -153,10 +156,13 @@ export const QuoteRequestsPage: React.FC = () => {
       'Product Name',
       'Quantity',
       'Full Name',
-      'Company Name',
-      'Business Email',
-      'Phone Number',
-      'Additional Requirements',
+      'Institution',
+      'Job Title',
+      'Email',
+      'Phone',
+      'City',
+      'Message',
+      'Licence Number',
       'Status',
       'Created Date',
     ];
@@ -165,10 +171,13 @@ export const QuoteRequestsPage: React.FC = () => {
       `"${(q.productName || '').replace(/"/g, '""')}"`,
       q.quantity || 1,
       `"${(q.fullName || '').replace(/"/g, '""')}"`,
-      `"${(q.companyName || '').replace(/"/g, '""')}"`,
-      `"${(q.businessEmail || '').replace(/"/g, '""')}"`,
-      `"${(q.phoneNumber || '').replace(/"/g, '""')}"`,
-      `"${(q.additionalRequirements || '').replace(/"/g, '""')}"`,
+      `"${(q.institution || q.companyName || '').replace(/"/g, '""')}"`,
+      `"${(q.jobTitle || '').replace(/"/g, '""')}"`,
+      `"${(q.email || q.businessEmail || '').replace(/"/g, '""')}"`,
+      `"${(q.phone || q.phoneNumber || '').replace(/"/g, '""')}"`,
+      `"${(q.city || '').replace(/"/g, '""')}"`,
+      `"${(q.message || q.additionalRequirements || '').replace(/"/g, '""')}"`,
+      `"${(q.licenceNumber || '').replace(/"/g, '""')}"`,
       q.status || 'pending',
       new Date(q.createdAt).toLocaleString(),
     ]);
@@ -375,7 +384,7 @@ export const QuoteRequestsPage: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search product, name, company..."
+              placeholder="Search product, name, institution, city..."
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] transition-colors"
             />
             {searchQuery && (
@@ -420,8 +429,8 @@ export const QuoteRequestsPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-white/10 bg-white/[0.02] text-white/50 text-[11px] uppercase tracking-wider">
                     <th className="py-3.5 px-4 font-semibold">Product / Item</th>
-                    <th className="py-3.5 px-4 font-semibold">Customer & Company</th>
-                    <th className="py-3.5 px-4 font-semibold">Contact Info</th>
+                    <th className="py-3.5 px-4 font-semibold">Customer &amp; Institution</th>
+                    <th className="py-3.5 px-4 font-semibold">Contact &amp; City</th>
                     <th className="py-3.5 px-4 font-semibold text-center">Qty</th>
                     <th className="py-3.5 px-4 font-semibold">Submitted</th>
                     <th className="py-3.5 px-4 font-semibold">Status</th>
@@ -439,45 +448,62 @@ export const QuoteRequestsPage: React.FC = () => {
                         <div className="font-bold text-white text-sm group-hover:text-red-400 transition-colors">
                           {quote.productName || 'General Product'}
                         </div>
-                        {quote.additionalRequirements && (
+                        {(quote.message || quote.additionalRequirements) && (
                           <div className="text-[11px] text-white/40 truncate max-w-xs mt-0.5">
-                            "{quote.additionalRequirements}"
+                            &quot;{quote.message || quote.additionalRequirements}&quot;
+                          </div>
+                        )}
+                        {quote.licenceNumber && (
+                          <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/25 text-purple-300 text-[10px] font-semibold">
+                            <ShieldCheck className="w-3 h-3" /> Licence: {quote.licenceNumber}
                           </div>
                         )}
                       </td>
 
-                      {/* Customer & Company */}
+                      {/* Customer & Institution */}
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-white/90">
                           {quote.fullName}
                         </div>
+                        {quote.jobTitle && (
+                          <div className="flex items-center gap-1.5 text-white/55 text-[11px] mt-0.5">
+                            <Briefcase className="w-3 h-3 text-sky-400 shrink-0" />
+                            <span>{quote.jobTitle}</span>
+                          </div>
+                        )}
                         <div className="flex items-center gap-1.5 text-white/50 text-[11px] mt-0.5">
-                          <Building2 className="w-3 h-3 text-[#F68E2D]" />
-                          <span>{quote.companyName}</span>
+                          <Building2 className="w-3 h-3 text-[#F68E2D] shrink-0" />
+                          <span>{quote.institution || quote.companyName}</span>
                         </div>
                       </td>
 
-                      {/* Contact Info */}
+                      {/* Contact Info & City */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
                           <a
-                            href={`mailto:${quote.businessEmail}`}
+                            href={`mailto:${quote.email || quote.businessEmail}`}
                             className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 transition-colors"
                             title="Send email"
                           >
                             <Mail className="w-3 h-3 shrink-0" />
                             <span className="truncate max-w-[170px]">
-                              {quote.businessEmail}
+                              {quote.email || quote.businessEmail}
                             </span>
                           </a>
                           <a
-                            href={`tel:${quote.phoneNumber}`}
+                            href={`tel:${quote.phone || quote.phoneNumber}`}
                             className="flex items-center gap-1.5 text-white/60 hover:text-white transition-colors"
                             title="Call customer"
                           >
                             <Phone className="w-3 h-3 shrink-0 text-emerald-400" />
-                            <span>{quote.phoneNumber}</span>
+                            <span>{quote.phone || quote.phoneNumber}</span>
                           </a>
+                          {quote.city && (
+                            <div className="flex items-center gap-1.5 text-white/50 text-[11px]">
+                              <MapPin className="w-3 h-3 shrink-0 text-[#F68E2D]" />
+                              <span>{quote.city}</span>
+                            </div>
+                          )}
                         </div>
                       </td>
 
@@ -644,9 +670,15 @@ export const QuoteRequestsPage: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-white/50">Company</div>
+                    <div className="text-xs text-white/50">Institution</div>
                     <div className="text-sm font-semibold text-white">
-                      {selectedQuote.companyName}
+                      {selectedQuote.institution || selectedQuote.companyName}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-white/50">Job Title</div>
+                    <div className="text-sm font-semibold text-white">
+                      {selectedQuote.jobTitle || '—'}
                     </div>
                   </div>
                 </div>
@@ -654,27 +686,34 @@ export const QuoteRequestsPage: React.FC = () => {
                 {/* Contact Information */}
                 <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2.5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-white/40 block">
-                    Contact Channels
+                    Contact Channels &amp; Location
                   </span>
                   <div>
-                    <div className="text-xs text-white/50">Business Email</div>
+                    <div className="text-xs text-white/50">Email</div>
                     <a
-                      href={`mailto:${selectedQuote.businessEmail}?subject=Regarding Quote for ${selectedQuote.productName}`}
+                      href={`mailto:${selectedQuote.email || selectedQuote.businessEmail}?subject=Regarding Quote for ${selectedQuote.productName}`}
                       className="text-sm font-semibold text-blue-400 hover:underline flex items-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      {selectedQuote.businessEmail}
+                      {selectedQuote.email || selectedQuote.businessEmail}
                     </a>
                   </div>
                   <div>
-                    <div className="text-xs text-white/50">Phone Number</div>
+                    <div className="text-xs text-white/50">Phone</div>
                     <a
-                      href={`tel:${selectedQuote.phoneNumber}`}
+                      href={`tel:${selectedQuote.phone || selectedQuote.phoneNumber}`}
                       className="text-sm font-semibold text-emerald-400 hover:underline flex items-center gap-1.5"
                     >
                       <Phone className="w-3.5 h-3.5" />
-                      {selectedQuote.phoneNumber}
+                      {selectedQuote.phone || selectedQuote.phoneNumber}
                     </a>
+                  </div>
+                  <div>
+                    <div className="text-xs text-white/50">City</div>
+                    <div className="text-sm font-semibold text-white flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#F68E2D]" />
+                      {selectedQuote.city || '—'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -682,28 +721,36 @@ export const QuoteRequestsPage: React.FC = () => {
               {/* Product & Quantity Card */}
               <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-white/40 block">
-                  Product Requirements
+                  Product Requirements &amp; Compliance
                 </span>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm text-white font-medium">
                     Requested Item: <span className="text-red-400 font-bold">{selectedQuote.productName}</span>
                   </span>
-                  <span className="px-3 py-1 rounded-lg bg-white/10 text-white font-mono font-bold text-xs">
-                    Quantity: {selectedQuote.quantity}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {selectedQuote.licenceNumber && (
+                      <span className="px-3 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 font-semibold text-xs inline-flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Licence: {selectedQuote.licenceNumber}
+                      </span>
+                    )}
+                    <span className="px-3 py-1 rounded-lg bg-white/10 text-white font-mono font-bold text-xs">
+                      Quantity: {selectedQuote.quantity}
+                    </span>
+                  </div>
                 </div>
-                {selectedQuote.additionalRequirements ? (
+                {selectedQuote.message || selectedQuote.additionalRequirements ? (
                   <div className="mt-3 pt-3 border-t border-white/5">
                     <span className="text-xs text-white/50 block mb-1">
-                      Additional Requirements & Notes:
+                      Message:
                     </span>
                     <p className="text-xs text-white/80 bg-white/5 p-3 rounded-lg whitespace-pre-wrap leading-relaxed">
-                      {selectedQuote.additionalRequirements}
+                      {selectedQuote.message || selectedQuote.additionalRequirements}
                     </p>
                   </div>
                 ) : (
                   <div className="text-xs text-white/40 italic">
-                    No additional requirements provided.
+                    No message provided.
                   </div>
                 )}
               </div>

@@ -11,6 +11,7 @@ import { OurCompaniesPage } from "./pages/OurCompaniesPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { FounderPage } from "./pages/FounderPage";
 import { CertificatesPage } from "./pages/CertificatesPage";
+import { ShopPage } from "./pages/ShopPage";
 import { ExcelSheetPage } from "./pages/ExcelSheetPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { getAuthToken, getStoredUserData } from "./lib/api";
@@ -189,6 +190,20 @@ export const App: React.FC = () => {
         <Route
           path="/cms/certificates"
           element={<Navigate to="/certificates" replace />}
+        />
+
+        {/* Shop Section */}
+        <Route
+          path="/shop"
+          element={
+            <ProtectedRoute>
+              <ShopPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/products"
+          element={<Navigate to="/shop" replace />}
         />
 
         {/* Excel / CSV Sheet Section */}
