@@ -444,12 +444,17 @@ export const QuoteRequestsPage: React.FC = () => {
                       className="hover:bg-white/[0.02] transition-colors group"
                     >
                       {/* Product */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-white text-sm group-hover:text-red-400 transition-colors">
-                          {quote.productName || 'General Product'}
+                      <td className="py-3.5 px-4 max-w-[240px] align-top">
+                        <div className="font-bold text-white text-sm group-hover:text-red-400 transition-colors break-words">
+                          {quote.productName || 'General Inquiry'}
                         </div>
+                        {quote.productId && (
+                          <div className="text-[10px] text-white/40 font-mono truncate mt-0.5">
+                            ID: {quote.productId}
+                          </div>
+                        )}
                         {(quote.message || quote.additionalRequirements) && (
-                          <div className="text-[11px] text-white/40 truncate max-w-xs mt-0.5">
+                          <div className="text-[11px] text-white/40 line-clamp-2 break-words mt-0.5">
                             &quot;{quote.message || quote.additionalRequirements}&quot;
                           </div>
                         )}
@@ -461,32 +466,32 @@ export const QuoteRequestsPage: React.FC = () => {
                       </td>
 
                       {/* Customer & Institution */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-white/90">
+                      <td className="py-3.5 px-4 max-w-[230px] align-top">
+                        <div className="font-semibold text-white/90 break-words">
                           {quote.fullName}
                         </div>
                         {quote.jobTitle && (
-                          <div className="flex items-center gap-1.5 text-white/55 text-[11px] mt-0.5">
-                            <Briefcase className="w-3 h-3 text-sky-400 shrink-0" />
-                            <span>{quote.jobTitle}</span>
+                          <div className="flex items-start gap-1.5 text-white/55 text-[11px] mt-0.5">
+                            <Briefcase className="w-3 h-3 text-sky-400 shrink-0 mt-0.5" />
+                            <span className="break-words min-w-0">{quote.jobTitle}</span>
                           </div>
                         )}
-                        <div className="flex items-center gap-1.5 text-white/50 text-[11px] mt-0.5">
-                          <Building2 className="w-3 h-3 text-[#F68E2D] shrink-0" />
-                          <span>{quote.institution || quote.companyName}</span>
+                        <div className="flex items-start gap-1.5 text-white/50 text-[11px] mt-0.5">
+                          <Building2 className="w-3 h-3 text-[#F68E2D] shrink-0 mt-0.5" />
+                          <span className="break-words min-w-0">{quote.institution || quote.companyName}</span>
                         </div>
                       </td>
 
                       {/* Contact Info & City */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-0.5">
+                      <td className="py-3.5 px-4 max-w-[230px] align-top">
+                        <div className="space-y-1 min-w-0">
                           <a
                             href={`mailto:${quote.email || quote.businessEmail}`}
-                            className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 transition-colors"
+                            className="flex items-start gap-1.5 text-blue-400 hover:text-blue-300 transition-colors min-w-0"
                             title="Send email"
                           >
-                            <Mail className="w-3 h-3 shrink-0" />
-                            <span className="truncate max-w-[170px]">
+                            <Mail className="w-3 h-3 shrink-0 mt-0.5" />
+                            <span className="break-all min-w-0 leading-snug">
                               {quote.email || quote.businessEmail}
                             </span>
                           </a>
@@ -496,12 +501,12 @@ export const QuoteRequestsPage: React.FC = () => {
                             title="Call customer"
                           >
                             <Phone className="w-3 h-3 shrink-0 text-emerald-400" />
-                            <span>{quote.phone || quote.phoneNumber}</span>
+                            <span className="break-all">{quote.phone || quote.phoneNumber}</span>
                           </a>
                           {quote.city && (
-                            <div className="flex items-center gap-1.5 text-white/50 text-[11px]">
-                              <MapPin className="w-3 h-3 shrink-0 text-[#F68E2D]" />
-                              <span>{quote.city}</span>
+                            <div className="flex items-start gap-1.5 text-white/50 text-[11px]">
+                              <MapPin className="w-3 h-3 shrink-0 mt-0.5 text-[#F68E2D]" />
+                              <span className="break-words">{quote.city}</span>
                             </div>
                           )}
                         </div>
@@ -629,9 +634,9 @@ export const QuoteRequestsPage: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="flex items-start justify-between border-b border-white/10 pb-4">
-                <div>
-                  <div className="flex items-center gap-2.5">
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span
                       className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${getStatusBadge(
                         selectedQuote.status
@@ -639,18 +644,18 @@ export const QuoteRequestsPage: React.FC = () => {
                     >
                       {formatStatus(selectedQuote.status)}
                     </span>
-                    <span className="text-xs text-white/40">
+                    <span className="text-xs text-white/40 break-all">
                       ID: {selectedQuote._id}
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white mt-1.5">
-                    {selectedQuote.productName}
+                  <h2 className="text-xl sm:text-2xl font-bold text-white mt-1.5 break-words">
+                    {selectedQuote.productName || 'General Inquiry'}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsDetailModalOpen(false)}
-                  className="text-white/40 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
+                  className="text-white/40 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -659,75 +664,79 @@ export const QuoteRequestsPage: React.FC = () => {
               {/* Grid Information */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Customer Details */}
-                <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2.5">
+                <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2.5 min-w-0">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-white/40 block">
                     Customer Information
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">Full Name</div>
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-white break-words">
                       {selectedQuote.fullName}
                     </div>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">Institution</div>
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-white break-words">
                       {selectedQuote.institution || selectedQuote.companyName}
                     </div>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">Job Title</div>
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-white break-words">
                       {selectedQuote.jobTitle || '—'}
                     </div>
                   </div>
                 </div>
 
                 {/* Contact Information */}
-                <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2.5">
+                <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2.5 min-w-0">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-white/40 block">
                     Contact Channels &amp; Location
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">Email</div>
                     <a
                       href={`mailto:${selectedQuote.email || selectedQuote.businessEmail}?subject=Regarding Quote for ${selectedQuote.productName}`}
-                      className="text-sm font-semibold text-blue-400 hover:underline flex items-center gap-1.5"
+                      className="text-sm font-semibold text-blue-400 hover:underline flex items-start gap-1.5 min-w-0"
                     >
-                      <Mail className="w-3.5 h-3.5" />
-                      {selectedQuote.email || selectedQuote.businessEmail}
+                      <Mail className="w-3.5 h-3.5 shrink-0 mt-1" />
+                      <span className="break-all min-w-0 leading-snug">
+                        {selectedQuote.email || selectedQuote.businessEmail}
+                      </span>
                     </a>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">Phone</div>
                     <a
                       href={`tel:${selectedQuote.phone || selectedQuote.phoneNumber}`}
-                      className="text-sm font-semibold text-emerald-400 hover:underline flex items-center gap-1.5"
+                      className="text-sm font-semibold text-emerald-400 hover:underline flex items-center gap-1.5 min-w-0"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      {selectedQuote.phone || selectedQuote.phoneNumber}
+                      <Phone className="w-3.5 h-3.5 shrink-0" />
+                      <span className="break-all min-w-0">
+                        {selectedQuote.phone || selectedQuote.phoneNumber}
+                      </span>
                     </a>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-white/50">City</div>
-                    <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#F68E2D]" />
-                      {selectedQuote.city || '—'}
+                    <div className="text-sm font-semibold text-white flex items-start gap-1.5 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-[#F68E2D] shrink-0 mt-1" />
+                      <span className="break-words min-w-0">{selectedQuote.city || '—'}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Product & Quantity Card */}
-              <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2">
+              <div className="p-4 rounded-xl bg-black/30 border border-white/5 space-y-2 min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-white/40 block">
                   Product Requirements &amp; Compliance
                 </span>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm text-white font-medium">
-                    Requested Item: <span className="text-red-400 font-bold">{selectedQuote.productName}</span>
+                  <span className="text-sm text-white font-medium break-words min-w-0">
+                    Requested Item: <span className="text-red-400 font-bold">{selectedQuote.productName || 'General Inquiry'}</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     {selectedQuote.licenceNumber && (
                       <span className="px-3 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 font-semibold text-xs inline-flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5" />
@@ -744,7 +753,7 @@ export const QuoteRequestsPage: React.FC = () => {
                     <span className="text-xs text-white/50 block mb-1">
                       Message:
                     </span>
-                    <p className="text-xs text-white/80 bg-white/5 p-3 rounded-lg whitespace-pre-wrap leading-relaxed">
+                    <p className="text-xs text-white/80 bg-white/5 p-3 rounded-lg whitespace-pre-wrap break-words leading-relaxed">
                       {selectedQuote.message || selectedQuote.additionalRequirements}
                     </p>
                   </div>

@@ -196,7 +196,7 @@ export const initialCmsCtaBannerData: CmsCtaBannerData = {
 // ==================== CENTRALIZED BRAND LOGOS INTERFACES ====================
 export interface CentralBrandItem {
   id: string;
-  name: string;
+  name: BilingualText;
   logoUrl: string;
   websiteUrl?: string;
   order?: number;
@@ -228,28 +228,28 @@ export const initialCmsBrandsData: CmsBrandsData = {
   brands: [
     {
       id: 'brand-1',
-      name: 'Aramco Ventures',
+      name: { en: 'Aramco Ventures', ar: 'أرامكو فنتشرز' },
       logoUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80',
       websiteUrl: 'https://aramcoventures.com',
       order: 1,
     },
     {
       id: 'brand-2',
-      name: 'NEOM Tech',
+      name: { en: 'NEOM Tech', ar: 'نيوم تك' },
       logoUrl: 'https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?auto=format&fit=crop&w=300&q=80',
       websiteUrl: 'https://neom.com',
       order: 2,
     },
     {
       id: 'brand-3',
-      name: 'SABIC Horizon',
+      name: { en: 'SABIC Horizon', ar: 'سابك هورايزون' },
       logoUrl: 'https://images.unsplash.com/photo-1516876437184-593fda40c7ce?auto=format&fit=crop&w=300&q=80',
       websiteUrl: 'https://sabic.com',
       order: 3,
     },
     {
       id: 'brand-4',
-      name: 'Global Innovation Hub',
+      name: { en: 'Global Innovation Hub', ar: 'مركز الابتكار العالمي' },
       logoUrl: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=300&q=80',
       websiteUrl: 'https://example.com',
       order: 4,
@@ -265,8 +265,8 @@ export interface CertificateItem {
   holder: BilingualText;
   number: string;
   scope: BilingualText;
-  issued: string;
-  expires: string;
+  issued: BilingualText;
+  expires: BilingualText;
   imageUrl: string;
   pdfUrl: string;
   order?: number;
@@ -312,8 +312,14 @@ export const initialCmsCertificatesData: CmsCertificatesData = {
         en: 'General trade; trade in medical and laboratory equipment and supplies; commercial agencies; industrial, agricultural and real estate investments; general contracting; hospital management and administrative services (IAF Code 35)',
         ar: 'التجارة العامة؛ تجارة الأجهزة والمستلزمات الطبية والمختبرية؛ الوكالات التجارية؛ الاستثمارات الصناعية والزراعية والعقارية؛ المقاولات العامة؛ إدارة المستشفيات والخدمات الإدارية (IAF Code 35)',
       },
-      issued: '7 Dec 2025',
-      expires: '6 Dec 2028',
+      issued: {
+        en: '7 Dec 2025',
+        ar: '7 ديسمبر 2025',
+      },
+      expires: {
+        en: '6 Dec 2028',
+        ar: '6 ديسمبر 2028',
+      },
       imageUrl: '',
       pdfUrl: '',
       order: 1,

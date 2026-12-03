@@ -400,7 +400,7 @@ export const FounderPage: React.FC = () => {
           <div className="space-y-6">
             {/* CARD 1: TOP FOUNDER PROFILE CARD */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-xs flex items-center justify-center border border-rose-500/30">
                     1
@@ -537,7 +537,7 @@ export const FounderPage: React.FC = () => {
 
             {/* CARD 2: MESSAGE HEADER & INTRO NARRATIVE */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-bold text-xs flex items-center justify-center border border-[#F68E2D]/30">
                     2
@@ -685,7 +685,7 @@ export const FounderPage: React.FC = () => {
 
             {/* CARD 3: OUR GROUP OF COMPANIES LIST */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-300 font-bold text-xs flex items-center justify-center border border-purple-500/30">
                     3
@@ -839,7 +839,7 @@ export const FounderPage: React.FC = () => {
 
             {/* CARD 4: CLOSING PARAGRAPHS & SIGNATURE */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-xs flex items-center justify-center border border-emerald-500/30">
                     4
@@ -961,7 +961,7 @@ export const FounderPage: React.FC = () => {
 
             {/* CARD 5: RIGHT COLUMN VISUAL SHOWCASE & COMMITMENT CARD */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-xs flex items-center justify-center border border-sky-500/30">
                     5

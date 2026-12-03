@@ -38,12 +38,26 @@ const createEmptyCertificateForm = (): Omit<CertificateItem, 'id'> => ({
   holder: { en: '', ar: '' },
   number: '',
   scope: { en: '', ar: '' },
-  issued: '',
-  expires: '',
+  issued: { en: '', ar: '' },
+  expires: { en: '', ar: '' },
   imageUrl: '',
   pdfUrl: '',
   isActive: true,
 });
+
+const toBilingualField = (val: unknown): { en: string; ar: string } => {
+  if (typeof val === 'string') {
+    return { en: val, ar: '' };
+  }
+  if (val && typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    return {
+      en: typeof obj.en === 'string' ? obj.en : '',
+      ar: typeof obj.ar === 'string' ? obj.ar : '',
+    };
+  }
+  return { en: '', ar: '' };
+};
 
 const ensureDefaults = (res?: Partial<CmsCertificatesData>): CmsCertificatesData => ({
   ...initialCmsCertificatesData,
@@ -53,21 +67,12 @@ const ensureDefaults = (res?: Partial<CmsCertificatesData>): CmsCertificatesData
   certificates: Array.isArray(res?.certificates)
     ? res.certificates.map((c, idx) => ({
       id: c.id || `cert-${idx + 1}`,
-      certificate: {
-        en: c.certificate?.en || '',
-        ar: c.certificate?.ar || '',
-      },
-      holder: {
-        en: c.holder?.en || '',
-        ar: c.holder?.ar || '',
-      },
+      certificate: toBilingualField(c.certificate),
+      holder: toBilingualField(c.holder),
       number: c.number || '',
-      scope: {
-        en: c.scope?.en || '',
-        ar: c.scope?.ar || '',
-      },
-      issued: c.issued || '',
-      expires: c.expires || '',
+      scope: toBilingualField(c.scope),
+      issued: toBilingualField(c.issued),
+      expires: toBilingualField(c.expires),
       imageUrl: c.imageUrl || '',
       pdfUrl: c.pdfUrl || '',
       order: c.order ?? idx + 1,
@@ -168,12 +173,12 @@ export const CertificatesPage: React.FC = () => {
     setEditingId(cert.id);
     setModalLangTab(activeLangTab);
     setFormState({
-      certificate: { ...cert.certificate },
-      holder: { ...cert.holder },
+      certificate: toBilingualField(cert.certificate),
+      holder: toBilingualField(cert.holder),
       number: cert.number,
-      scope: { ...cert.scope },
-      issued: cert.issued,
-      expires: cert.expires,
+      scope: toBilingualField(cert.scope),
+      issued: toBilingualField(cert.issued),
+      expires: toBilingualField(cert.expires),
       imageUrl: cert.imageUrl,
       pdfUrl: cert.pdfUrl,
       order: cert.order,
@@ -590,11 +595,17 @@ export const CertificatesPage: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-4 text-xs text-white/70">
                             <span className="inline-flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                              <strong className="text-white/50">Issued:</strong> {cert.issued || '—'}
+                              <strong className="text-white/50">
+                                {activeLangTab === 'ar' ? 'تاريخ الإصدار:' : 'Issued:'}
+                              </strong>{' '}
+                              {cert.issued?.[activeLangTab] || cert.issued?.en || '—'}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5 text-[#F68E2D]" />
-                              <strong className="text-white/50">Expires:</strong> {cert.expires || '—'}
+                              <strong className="text-white/50">
+                                {activeLangTab === 'ar' ? 'تاريخ الانتهاء:' : 'Expires:'}
+                              </strong>{' '}
+                              {cert.expires?.[activeLangTab] || cert.expires?.en || '—'}
                             </span>
                           </div>
 
@@ -747,31 +758,43 @@ export const CertificatesPage: React.FC = () => {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-white/75 uppercase tracking-wider mb-1.5">
-                    Issued
+                    Issued ({modalLangTab === 'en' ? 'English' : 'Arabic'})
                   </label>
                   <input
                     type="text"
-                    value={formState.issued}
+                    dir={modalLangTab === 'ar' ? 'rtl' : 'ltr'}
+                    value={formState.issued[modalLangTab]}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, issued: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        issued: { ...prev.issued, [modalLangTab]: e.target.value },
+                      }))
                     }
-                    placeholder="7 Dec 2025"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                    placeholder={modalLangTab === 'ar' ? '7 ديسمبر 2025' : '7 Dec 2025'}
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] ${
+                      modalLangTab === 'ar' ? 'text-right' : ''
+                    }`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-white/75 uppercase tracking-wider mb-1.5">
-                    Expires
+                    Expires ({modalLangTab === 'en' ? 'English' : 'Arabic'})
                   </label>
                   <input
                     type="text"
-                    value={formState.expires}
+                    dir={modalLangTab === 'ar' ? 'rtl' : 'ltr'}
+                    value={formState.expires[modalLangTab]}
                     onChange={(e) =>
-                      setFormState((prev) => ({ ...prev, expires: e.target.value }))
+                      setFormState((prev) => ({
+                        ...prev,
+                        expires: { ...prev.expires, [modalLangTab]: e.target.value },
+                      }))
                     }
-                    placeholder="6 Dec 2028"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                    placeholder={modalLangTab === 'ar' ? '6 ديسمبر 2028' : '6 Dec 2028'}
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] ${
+                      modalLangTab === 'ar' ? 'text-right' : ''
+                    }`}
                   />
                 </div>
               </div>
@@ -977,9 +1000,15 @@ export const CertificatesPage: React.FC = () => {
                             {cert.number}
                           </span>
                           <div className="flex items-center gap-3 text-xs text-white/60">
-                            <span>Issued: {cert.issued}</span>
+                            <span>
+                              {previewLang === 'ar' ? 'تاريخ الإصدار:' : 'Issued:'}{' '}
+                              {cert.issued?.[previewLang] || cert.issued?.en || '—'}
+                            </span>
                             <span>•</span>
-                            <span>Expires: {cert.expires}</span>
+                            <span>
+                              {previewLang === 'ar' ? 'تاريخ الانتهاء:' : 'Expires:'}{' '}
+                              {cert.expires?.[previewLang] || cert.expires?.en || '—'}
+                            </span>
                           </div>
                         </div>
 

@@ -94,7 +94,7 @@ export const MultiImageGalleryField: React.FC<MultiImageGalleryFieldProps> = ({
   return (
     <div className="p-3.5 bg-black/20 rounded-lg border border-white/5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Images className="w-4 h-4 text-[#F68E2D]" />
           <label className="text-xs font-semibold text-white/85">{label}</label>
           <span className="text-[11px] text-white/40">
@@ -102,7 +102,7 @@ export const MultiImageGalleryField: React.FC<MultiImageGalleryFieldProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             ref={multiFileInputRef}
             type="file"

@@ -1,161 +1,243 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   History,
-  CheckCircle,
-  Info,
-  Sparkles,
   ArrowUpRight,
   RefreshCw,
   FileText,
-  Clock
+  Clock,
+  FileSpreadsheet,
+  MessageSquare,
+  ShoppingBag,
+  Award,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { getStoredUserData } from '../lib/api';
+import { quoteService } from '../services/quoteService';
+import { enquiryService } from '../services/enquiryService';
+import { cmsService } from '../services/cmsService';
 
-interface ActivityItem {
+interface LiveActivityItem {
   id: string;
-  user: {
-    name: string;
-    avatar?: string;
-    role?: string;
-  };
+  actor: string;
+  subtitle: string;
   action: string;
   target: string;
-  timestamp: string;
-  type: 'success' | 'info' | 'purple';
+  createdAt: string;
+  status: string;
+  category: 'quote' | 'enquiry' | 'cms';
+  href: string;
 }
 
-const INITIAL_ACTIVITIES: ActivityItem[] = [
-  {
-    id: 'act_1',
-    user: {
-      name: 'Mobtaker Administrator',
-      role: 'Super Admin',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'updated Contact Us & Corporate Office details on',
-    target: 'Contact Page',
-    timestamp: 'Just now',
-    type: 'success',
-  },
-  {
-    id: 'act_2',
-    user: {
-      name: 'Mobtaker Administrator',
-      role: 'Super Admin',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'published 6 partner brands on',
-    target: 'Partners Section',
-    timestamp: '25 minutes ago',
-    type: 'success',
-  },
-  {
-    id: 'act_3',
-    user: {
-      name: 'System Bot',
-      role: 'Automated Service',
-      avatar: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'completed scheduled database synchronization for',
-    target: 'CMS Repository & Media Assets',
-    timestamp: '1 hour ago',
-    type: 'info',
-  },
-  {
-    id: 'act_4',
-    user: {
-      name: 'Elena Rostova',
-      role: 'Content Editor',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'updated Leadership and Management Team profiles on',
-    target: 'About Us Page',
-    timestamp: '3 hours ago',
-    type: 'purple',
-  },
-  {
-    id: 'act_5',
-    user: {
-      name: 'Mobtaker Administrator',
-      role: 'Super Admin',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'configured Medical Equipment catalog & specifications in',
-    target: 'Products / Shop',
-    timestamp: '5 hours ago',
-    type: 'success',
-  },
-  {
-    id: 'act_6',
-    user: {
-      name: 'System Bot',
-      role: 'Automated Service',
-      avatar: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'verified SSL certificate and security integrity for',
-    target: 'Public Web Portal & APIs',
-    timestamp: 'Yesterday',
-    type: 'info',
-  },
-  {
-    id: 'act_7',
-    user: {
-      name: 'Mobtaker Administrator',
-      role: 'Super Admin',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    },
-    action: 'updated Hero headline and Three Specialized Divisions on',
-    target: 'Home Page',
-    timestamp: '2 days ago',
-    type: 'success',
-  },
-];
+interface DashboardStatsState {
+  quotesTotal: number;
+  quotesPending: number;
+  enquiriesTotal: number;
+  enquiriesPending: number;
+  productsTotal: number;
+  certificatesTotal: number;
+}
+
+const formatRelativeTime = (isoDate: string): string => {
+  const ts = new Date(isoDate).getTime();
+  if (Number.isNaN(ts)) return 'Recently';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} minute${diffMin === 1 ? '' : 's'} ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? '' : 's'} ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  if (diffDays < 7) return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
+  return new Date(isoDate).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
 
 export const DashboardPage: React.FC = () => {
-  const [activities] = useState<ActivityItem[]>(INITIAL_ACTIVITIES);
+  const [activities, setActivities] = useState<LiveActivityItem[]>([]);
+  const [stats, setStats] = useState<DashboardStatsState>({
+    quotesTotal: 0,
+    quotesPending: 0,
+    enquiriesTotal: 0,
+    enquiriesPending: 0,
+    productsTotal: 0,
+    certificatesTotal: 0,
+  });
+  const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [userName, setUserName] = useState<string>('Administrator');
-
-  useEffect(() => {
-    document.title = 'Mobtaker Group Admin panel';
+  const [userName] = useState<string>(() => {
     const user = getStoredUserData();
-    if (user) {
-      const name = user.fullName || user.name || (user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '');
-      if (name) setUserName(name);
+    if (!user) return 'Administrator';
+    const name =
+      user.fullName ||
+      user.name ||
+      (user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '');
+    return name || 'Administrator';
+  });
+
+  const loadDashboardData = useCallback(async (silent = false) => {
+    if (silent) setIsRefreshing(true);
+    else setLoading(true);
+
+    try {
+      const [quotesRes, enquiriesRes, shopRes, certsRes, brandsRes] = await Promise.allSettled([
+        quoteService.getQuotes({ limit: 5 }),
+        enquiryService.getEnquiries({ limit: 5 }),
+        cmsService.getCmsShop(),
+        cmsService.getCertificates(),
+        cmsService.getCmsBrands(),
+      ]);
+
+      const nextStats: DashboardStatsState = {
+        quotesTotal: 0,
+        quotesPending: 0,
+        enquiriesTotal: 0,
+        enquiriesPending: 0,
+        productsTotal: 0,
+        certificatesTotal: 0,
+      };
+      const feed: LiveActivityItem[] = [];
+
+      if (quotesRes.status === 'fulfilled') {
+        nextStats.quotesTotal = quotesRes.value.stats?.all ?? quotesRes.value.total ?? 0;
+        nextStats.quotesPending = quotesRes.value.stats?.pending ?? 0;
+        for (const q of quotesRes.value.data || []) {
+          feed.push({
+            id: `quote-${q._id}`,
+            actor: q.fullName,
+            subtitle: q.institution || q.companyName || q.email || q.businessEmail,
+            action: `requested a quote (Qty: ${q.quantity || 1}) for`,
+            target: q.productName || 'General Inquiry',
+            createdAt: q.createdAt,
+            status: q.status,
+            category: 'quote',
+            href: '/quotes',
+          });
+        }
+      }
+
+      if (enquiriesRes.status === 'fulfilled') {
+        nextStats.enquiriesTotal = enquiriesRes.value.stats?.all ?? enquiriesRes.value.total ?? 0;
+        nextStats.enquiriesPending = enquiriesRes.value.stats?.pending ?? 0;
+        for (const enq of enquiriesRes.value.data || []) {
+          feed.push({
+            id: `enquiry-${enq._id}`,
+            actor: enq.fullName,
+            subtitle: enq.company || enq.email,
+            action: `submitted a ${enq.enquiryType || 'General'} enquiry regarding`,
+            target: enq.subject,
+            createdAt: enq.createdAt,
+            status: enq.status,
+            category: 'enquiry',
+            href: '/enquiries',
+          });
+        }
+      }
+
+      if (shopRes.status === 'fulfilled') {
+        nextStats.productsTotal =
+          shopRes.value.totalProducts ?? shopRes.value.headerSection?.products?.length ?? 0;
+        if (shopRes.value.updatedAt) {
+          feed.push({
+            id: 'cms-shop-update',
+            actor: 'Shop Catalog',
+            subtitle: `${nextStats.productsTotal} product${nextStats.productsTotal === 1 ? '' : 's'}`,
+            action: 'last updated in',
+            target: 'Products / Shop',
+            createdAt: shopRes.value.updatedAt,
+            status: 'updated',
+            category: 'cms',
+            href: '/shop',
+          });
+        }
+      }
+
+      if (certsRes.status === 'fulfilled') {
+        nextStats.certificatesTotal = certsRes.value.certificates?.length ?? 0;
+        if (certsRes.value.updatedAt) {
+          feed.push({
+            id: 'cms-certs-update',
+            actor: 'Certificates CMS',
+            subtitle: `${nextStats.certificatesTotal} certificate${nextStats.certificatesTotal === 1 ? '' : 's'}`,
+            action: 'last updated in',
+            target: 'Certificates Section',
+            createdAt: certsRes.value.updatedAt,
+            status: 'updated',
+            category: 'cms',
+            href: '/certificates',
+          });
+        }
+      }
+
+      if (brandsRes.status === 'fulfilled' && brandsRes.value.updatedAt) {
+        const brandCount = brandsRes.value.brands?.length ?? 0;
+        feed.push({
+          id: 'cms-brands-update',
+          actor: 'Brands CMS',
+          subtitle: `${brandCount} brand${brandCount === 1 ? '' : 's'}`,
+          action: 'last updated in',
+          target: 'Trusted Brands & Partners',
+          createdAt: brandsRes.value.updatedAt,
+          status: 'updated',
+          category: 'cms',
+          href: '/cms',
+        });
+      }
+
+      feed.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setStats(nextStats);
+      setActivities(feed.slice(0, 10));
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
     }
   }, []);
 
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 400);
-  };
+  useEffect(() => {
+    document.title = 'Mobtaker Group Admin panel';
+    const timer = setTimeout(() => {
+      loadDashboardData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadDashboardData]);
 
-  const renderBadge = (type: ActivityItem['type']) => {
-    switch (type) {
-      case 'success':
+  const renderBadge = (item: LiveActivityItem) => {
+    if (item.category === 'cms') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[10px] font-semibold">
+          CMS Updated
+        </span>
+      );
+    }
+
+    switch (item.status) {
+      case 'completed':
+      case 'resolved':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
-            <CheckCircle className="w-3 h-3" />
-            <span>Success</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 text-[10px] font-semibold capitalize">
+            {item.status}
           </span>
         );
-      case 'purple':
+      case 'in_review':
+      case 'contacted':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px] font-semibold">
-            <Sparkles className="w-3 h-3" />
-            <span>Updated</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25 text-[10px] font-semibold">
+            {item.status === 'in_review' ? 'In Review' : 'Contacted'}
           </span>
         );
-      case 'info':
+      case 'cancelled':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/25 text-[10px] font-semibold">
+            Cancelled
+          </span>
+        );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-semibold">
-            <Info className="w-3 h-3" />
-            <span>System</span>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[10px] font-semibold">
+            Pending
           </span>
         );
     }
@@ -166,7 +248,6 @@ export const DashboardPage: React.FC = () => {
       <div className="space-y-8 max-w-5xl mx-auto pb-12">
         {/* ==================== WELCOME MESSAGE ==================== */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14112E] via-[#100d28] to-[#0a071f] border border-white/10 p-6 sm:p-10 shadow-2xl">
-          {/* Ambient lighting accents */}
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#F68E2D]/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -182,7 +263,7 @@ export const DashboardPage: React.FC = () => {
               </h1>
 
               <p className="text-xs sm:text-sm text-white/60 max-w-2xl leading-relaxed">
-                Welcome to the Mobtaker Group Central Administration Portal. Monitor live system activities and public CMS events.
+                Welcome to the Mobtaker Group Central Administration Portal. Monitor live quote requests, customer enquiries, and CMS updates.
               </p>
             </div>
 
@@ -199,71 +280,144 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ==================== LIVE ACTIVITY LOG ==================== */}
+        {/* ==================== LIVE OVERVIEW STATS ==================== */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link
+            to="/quotes"
+            className="p-4 rounded-2xl bg-[#14112E] border border-white/10 hover:border-[#F68E2D]/40 transition-all group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/60">Quote Requests</span>
+              <div className="w-8 h-8 rounded-xl bg-[#F68E2D]/10 border border-[#F68E2D]/20 flex items-center justify-center text-[#F68E2D]">
+                <FileSpreadsheet className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-black text-white mt-2 group-hover:text-[#F68E2D] transition-colors">
+              {stats.quotesTotal}
+            </div>
+            <span className="text-[11px] text-amber-400/80">
+              {stats.quotesPending} pending review
+            </span>
+          </Link>
+
+          <Link
+            to="/enquiries"
+            className="p-4 rounded-2xl bg-[#14112E] border border-white/10 hover:border-blue-500/40 transition-all group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/60">Enquiries</span>
+              <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-black text-white mt-2 group-hover:text-blue-400 transition-colors">
+              {stats.enquiriesTotal}
+            </div>
+            <span className="text-[11px] text-blue-300/80">
+              {stats.enquiriesPending} pending review
+            </span>
+          </Link>
+
+          <Link
+            to="/shop"
+            className="p-4 rounded-2xl bg-[#14112E] border border-white/10 hover:border-emerald-500/40 transition-all group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/60">Shop Products</span>
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <ShoppingBag className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-black text-white mt-2 group-hover:text-emerald-400 transition-colors">
+              {stats.productsTotal}
+            </div>
+            <span className="text-[11px] text-white/40">Active catalog items</span>
+          </Link>
+
+          <Link
+            to="/certificates"
+            className="p-4 rounded-2xl bg-[#14112E] border border-white/10 hover:border-purple-500/40 transition-all group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/60">Certificates</span>
+              <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                <Award className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-black text-white mt-2 group-hover:text-purple-400 transition-colors">
+              {stats.certificatesTotal}
+            </div>
+            <span className="text-[11px] text-white/40">Published accreditations</span>
+          </Link>
+        </div>
+
+        {/* ==================== RECENT LIVE UPDATES ==================== */}
         <div className="rounded-3xl bg-[#14112E] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-6">
-          {/* Activity Header */}
           <div className="flex items-center justify-between border-b border-white/10 pb-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#F68E2D]/10 border border-[#F68E2D]/20 flex items-center justify-center text-[#F68E2D]">
                 <History className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-white">Live Activity Log</h2>
-                <p className="text-xs text-white/50">Realtime audit feed of recent changes and administrative events</p>
+                <h2 className="text-lg sm:text-xl font-bold text-white">Recent Updates</h2>
+                <p className="text-xs text-white/50">
+                  Live feed of incoming quote requests, customer enquiries, and CMS updates
+                </p>
               </div>
             </div>
 
             <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
+              type="button"
+              onClick={() => loadDashboardData(true)}
+              disabled={isRefreshing || loading}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 hover:text-white transition-all cursor-pointer disabled:opacity-50"
-              title="Refresh Activity"
+              title="Refresh Updates"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#F68E2D]' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
 
-          {/* Activity Items List */}
-          <div className="space-y-4">
-            {activities.map((act) => (
-              <div
-                key={act.id}
-                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-white/10 transition-all"
-              >
-                <div className="flex items-start sm:items-center gap-3.5">
-                  <img
-                    src={act.user.avatar}
-                    alt={act.user.name}
-                    className="w-10 h-10 rounded-full object-cover border border-white/10 shrink-0"
-                    onError={(e) => {
-                      e.currentTarget.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80';
-                    }}
-                  />
-
-                  <div className="space-y-0.5 text-xs sm:text-sm">
-                    <p className="text-white font-medium leading-relaxed">
-                      <span className="font-bold text-white">{act.user.name} </span>
-                      <span className="text-white/70">{act.action} </span>
-                      <span className="font-semibold text-[#F68E2D]">{act.target}</span>
+          {loading ? (
+            <div className="py-10 flex flex-col items-center justify-center gap-2 text-white/50 text-xs">
+              <RefreshCw className="w-6 h-6 text-[#F68E2D] animate-spin" />
+              <span>Loading live updates...</span>
+            </div>
+          ) : activities.length === 0 ? (
+            <div className="py-10 text-center text-xs text-white/50">
+              No recent quote requests, enquiries, or CMS updates recorded yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {activities.map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.href}
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-white/15 transition-all"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-xs sm:text-sm text-white font-medium leading-relaxed break-words">
+                      <span className="font-bold text-white">{item.actor} </span>
+                      <span className="text-white/70">{item.action} </span>
+                      <span className="font-semibold text-[#F68E2D]">{item.target}</span>
                     </p>
-                    <div className="flex items-center gap-2 text-white/40 text-[11px]">
-                      <span>{act.user.role || 'Admin'}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-white/40 text-[11px] min-w-0">
+                      <span className="break-all">{item.subtitle}</span>
                       <span>•</span>
-                      <span className="flex items-center gap-1">
+                      <span className="flex items-center gap-1 whitespace-nowrap">
                         <Clock className="w-3 h-3" />
-                        {act.timestamp}
+                        {formatRelativeTime(item.createdAt)}
                       </span>
                     </div>
                   </div>
-                </div>
 
-                <div className="sm:self-center shrink-0">
-                  {renderBadge(act.type)}
-                </div>
-              </div>
-            ))}
-          </div>
+                  <div className="sm:self-center shrink-0">
+                    {renderBadge(item)}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </DashboardLayout>

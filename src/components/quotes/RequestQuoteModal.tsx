@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { quoteService, type QuoteRequestItem } from '../../services/quoteService';
+import { cmsService, type ShopProductCard } from '../../services/cmsService';
 
 interface RequestQuoteModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     productName: productName || 'Patient Monitor',
+    productId: productId || '',
     fullName: '',
     institution: '',
     jobTitle: '',
@@ -34,10 +36,49 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
     isPharmaceutical: defaultPharma,
   });
 
+  const [shopProducts, setShopProducts] = useState<ShopProductCard[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    cmsService
+      .getCmsShop()
+      .then((res) => {
+        const list = res?.headerSection?.products || [];
+        setShopProducts(list);
+      })
+      .catch(() => {
+        // Ignore shop fetch error and allow manual product entry
+      });
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const isPharmaProduct = (p: ShopProductCard) =>
+    Boolean(
+      p.mohRegistrationNo?.trim() ||
+        p.genericName?.trim() ||
+        p.dosageFormStrength?.trim() ||
+        (p.categories || []).some((c) => /pharma/i.test(c))
+    );
+
+  const handleSelectShopProduct = (selectedId: string) => {
+    const matched = shopProducts.find((p, idx) => (p.id || p.slug || `prod-${idx}`) === selectedId);
+    if (!matched) {
+      setFormData((prev) => ({
+        ...prev,
+        productId: '',
+      }));
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      productName: matched.name?.en || matched.name?.ar || prev.productName,
+      productId: matched.id || matched.slug || '',
+      isPharmaceutical: isPharmaProduct(matched),
+    }));
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -60,6 +101,7 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   const resetForm = () => {
     setFormData({
       productName: productName || 'Patient Monitor',
+      productId: productId || '',
       fullName: '',
       institution: '',
       jobTitle: '',
@@ -82,6 +124,10 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!formData.productName.trim()) {
+      toast.error('Please enter or select a product name');
+      return;
+    }
     if (!formData.fullName.trim()) {
       toast.error('Please enter your full name');
       return;
@@ -111,8 +157,8 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
     setLoading(true);
     try {
       const created = await quoteService.submitQuote({
-        productName: formData.productName,
-        productId,
+        productName: formData.productName.trim(),
+        productId: formData.productId,
         fullName: formData.fullName,
         institution: formData.institution,
         companyName: formData.institution,
@@ -183,18 +229,44 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Product / Service Name */}
-              <div>
-                <label className="block text-xs font-medium text-white/90 mb-1.5">
-                  Product / Service
-                </label>
-                <input
-                  type="text"
-                  name="productName"
-                  value={formData.productName}
-                  onChange={handleChange}
-                  placeholder="Product or Service Name"
-                  className="w-full px-4 py-2.5 text-sm rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/40 focus:outline-none focus:border-red-500/80 transition-colors"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {shopProducts.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-medium text-white/90 mb-1.5">
+                      Select Shop Product
+                    </label>
+                    <select
+                      value={formData.productId}
+                      onChange={(e) => handleSelectShopProduct(e.target.value)}
+                      className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white focus:outline-none focus:border-red-500/80 transition-colors cursor-pointer"
+                    >
+                      <option value="">-- Custom / Other Product --</option>
+                      {shopProducts.map((p, idx) => {
+                        const val = p.id || p.slug || `prod-${idx}`;
+                        return (
+                          <option key={val} value={val}>
+                            {p.name?.en || p.name?.ar || val}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
+                <div className={shopProducts.length > 0 ? '' : 'sm:col-span-2'}>
+                  <label className="block text-xs font-medium text-white/90 mb-1.5">
+                    Product Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="productName"
+                    value={formData.productName}
+                    onChange={handleChange}
+                    required
+                    placeholder="Product or Service Name"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#191f30] border border-white/10 text-white placeholder-white/40 focus:outline-none focus:border-red-500/80 transition-colors"
+                  />
+                </div>
               </div>
 
               {/* Full Name & Institution */}

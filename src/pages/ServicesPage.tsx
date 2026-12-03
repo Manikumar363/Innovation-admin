@@ -476,7 +476,7 @@ export const ServicesPage: React.FC = () => {
                 ★
               </span>
               <div>
-                <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                   <span>Our Services — Section Header</span>
                 </CardTitle>
                 <p className="text-xs text-white/50">
@@ -683,13 +683,13 @@ export const ServicesPage: React.FC = () => {
           <div className="space-y-6">
             {/* CARD 1: GENERAL PAGE META & HERO HEADER */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-300 font-bold text-xs flex items-center justify-center border border-purple-500/30">
                     1
                   </span>
                   <div>
-                    <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                    <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                       <span>Page Meta & Top Hero Header</span>
                       <span className="text-xs text-white/40 font-normal">
                         ({currentService.title.en})
@@ -852,13 +852,13 @@ export const ServicesPage: React.FC = () => {
 
             {/* CARD 2: SPLIT OVERVIEW & KEY FEATURES (Section 1 in Image) */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-red-600/20 text-red-400 font-bold text-xs flex items-center justify-center border border-red-500/30">
                     2
                   </span>
                   <div>
-                    <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                    <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                       <span>Section 1: Split Overview & Key Features Card</span>
                       <span className="text-xs px-2 py-0.5 rounded-full bg-red-600/20 text-red-300 font-mono text-[10px]">
                         Matches Reference UI Image
@@ -1184,13 +1184,13 @@ export const ServicesPage: React.FC = () => {
 
             {/* CARD 3: WHY CHOOSE OUR SOLUTIONS (Section 2 in Image) */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-red-600/20 text-red-400 font-bold text-xs flex items-center justify-center border border-red-500/30">
                     3
                   </span>
                   <div>
-                    <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                    <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                       <span>Section 2: Why Choose Our Solutions</span>
                       <span className="text-xs px-2 py-0.5 rounded-full bg-red-600/20 text-red-300 font-mono text-[10px]">
                         4 Horizontal Highlights Cards
@@ -1352,13 +1352,13 @@ export const ServicesPage: React.FC = () => {
 
             {/* CARD 4: BOTTOM CTA BANNER (Section 3 in Image) */}
             <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-300 font-bold text-xs flex items-center justify-center border border-purple-500/30">
                     4
                   </span>
                   <div>
-                    <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                    <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                       <span>Section 3: Bottom Call-To-Action Banner</span>
                     </CardTitle>
                     <p className="text-xs text-white/50">

@@ -294,7 +294,7 @@ const ColorThemeEditorCard: React.FC<ColorThemeEditorCardProps> = ({
   onChange,
 }) => (
   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-    <CardHeader className="bg-white/[0.02] border-b border-white/5 py-4 flex flex-row items-center justify-between">
+    <CardHeader className="bg-white/[0.02] border-b border-white/5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${theme.iconBox}`}>
           <Palette className="w-4 h-4" />
@@ -349,13 +349,39 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     isActive: res?.isActive !== undefined ? res.isActive : true,
   });
 
+  const toBilingualBrandName = (val: unknown): { en: string; ar: string } => {
+    if (val && typeof val === 'object') {
+      const obj = val as { en?: unknown; ar?: unknown };
+      return {
+        en: typeof obj.en === 'string' ? obj.en : '',
+        ar: typeof obj.ar === 'string' ? obj.ar : '',
+      };
+    }
+    if (typeof val === 'string') {
+      return /[\u0600-\u06FF]/.test(val)
+        ? { en: '', ar: val }
+        : { en: val, ar: '' };
+    }
+    return { en: '', ar: '' };
+  };
+
   const ensureBrandsDefaults = (res?: Partial<CmsBrandsData>): CmsBrandsData => ({
     ...initialCmsBrandsData,
     ...(res || {}),
     tagline: { ...initialCmsBrandsData.tagline, ...(res?.tagline || {}) },
     title: { ...initialCmsBrandsData.title, ...(res?.title || {}) },
     description: { ...initialCmsBrandsData.description, ...(res?.description || {}) },
-    brands: Array.isArray(res?.brands) && res.brands.length > 0 ? res.brands : initialCmsBrandsData.brands,
+    brands:
+      Array.isArray(res?.brands) && res.brands.length > 0
+        ? res.brands.map((brand, idx) => ({
+            ...brand,
+            id: brand.id || `brand-${idx + 1}`,
+            name: toBilingualBrandName(brand.name),
+            logoUrl: brand.logoUrl || '',
+            websiteUrl: brand.websiteUrl || '',
+            order: typeof brand.order === 'number' ? brand.order : idx + 1,
+          }))
+        : initialCmsBrandsData.brands,
     isActive: res?.isActive !== undefined ? res.isActive : true,
   });
 
@@ -3015,7 +3041,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
   const handleAddCentralBrand = () => {
     const newBrand: CentralBrandItem = {
       id: `brand-${Date.now()}`,
-      name: 'New Partner Brand',
+      name: { en: 'New Partner Brand', ar: 'علامة تجارية جديدة' },
       logoUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80',
       websiteUrl: 'https://example.com',
       order: (brandsData.brands?.length || 0) + 1,
@@ -3035,10 +3061,25 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     toast.info('Brand removed');
   };
 
-  const handleCentralBrandChange = (index: number, field: keyof CentralBrandItem, val: string | number) => {
+  const handleCentralBrandChange = (index: number, field: 'logoUrl' | 'websiteUrl' | 'order', val: string | number) => {
     setBrandsData((prev) => {
       const updated = [...(prev.brands || [])];
       updated[index] = { ...updated[index], [field]: val };
+      return { ...prev, brands: updated };
+    });
+  };
+
+  const handleCentralBrandNameChange = (index: number, lang: 'en' | 'ar', val: string) => {
+    setBrandsData((prev) => {
+      const updated = [...(prev.brands || [])];
+      const currentName = toBilingualBrandName(updated[index]?.name);
+      updated[index] = {
+        ...updated[index],
+        name: {
+          ...currentName,
+          [lang]: val,
+        },
+      };
       return { ...prev, brands: updated };
     });
   };
@@ -3461,10 +3502,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {(selectedCategory === 'all' || selectedCategory === 'home') && (
                 <div className="bg-[#14112E] border border-white/10 hover:border-white/20 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('green', 'Home')}
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-base font-bold text-emerald-400">
                           Home Page
                         </h3>
@@ -3582,11 +3623,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {(selectedCategory === 'all' || selectedCategory === 'cta-banner') && (
                 <div className="bg-[#14112E] border border-red-500/20 hover:border-red-500/40 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('red', 'Zap')}
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-rose-400">
                             CTA Banner
                           </h3>
@@ -3651,11 +3692,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {(selectedCategory === 'all' || selectedCategory === 'brands') && (
                 <div className="bg-[#14112E] border border-[#F68E2D]/20 hover:border-[#F68E2D]/40 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('orange', 'Sparkles')}
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-[#F68E2D]">
                             Brand Logos
                           </h3>
@@ -3719,11 +3760,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {/* CARD: FOUNDER & EXECUTIVE MESSAGE (Standalone Section) */}
               {selectedCategory === 'all' && (
                 <div className="bg-[#14112E] border border-rose-500/30 hover:border-rose-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-rose-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-rose-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('red', 'User')}
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-rose-400">
                             Founder &amp; Message
                           </h3>
@@ -3739,7 +3780,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <Link
                       to="/founder"
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Manage Founder
@@ -3785,11 +3826,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {/* CARD: CERTIFICATES & ACCREDITATIONS (Standalone Section) */}
               {selectedCategory === 'all' && (
                 <div className="bg-[#14112E] border border-[#F68E2D]/30 hover:border-[#F68E2D]/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-[#F68E2D]/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-[#F68E2D]/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('orange', 'Shield')}
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-[#F68E2D]">
                             Certificates
                           </h3>
@@ -3805,7 +3846,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <Link
                       to="/certificates"
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F68E2D] hover:bg-[#e28124] text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F68E2D] hover:bg-[#e28124] text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Manage Certificates
@@ -3852,10 +3893,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {/* CARD 2: ABOUT US (Dedicated 4 Sections Matching Reference Image) */}
               {(selectedCategory === 'all' || selectedCategory === 'about') && (
                 <div className="bg-[#14112E] border border-white/10 hover:border-white/20 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       {renderCardHeaderIcon('green', 'Info')}
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-base font-bold text-emerald-400">
                           About Us
                         </h3>
@@ -4043,13 +4084,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'company') && (
                 <div className="bg-[#14112E] border border-sky-500/30 hover:border-sky-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-sky-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-sky-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
                         <Building2 className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-sky-400">
                             Company Profile
                           </h3>
@@ -4066,7 +4107,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('company')}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4131,13 +4172,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'services') && (
                 <div className="bg-[#14112E] border border-purple-500/30 hover:border-purple-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-purple-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-purple-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-purple-500/30 bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0">
                         <Zap className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-purple-400">
                             Services
                           </h3>
@@ -4153,7 +4194,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <Link
                       to="/services"
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Layers className="w-3.5 h-3.5" />
                       Manage 4 Service Pages
@@ -4201,13 +4242,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'shop') && (
                 <div className="bg-[#14112E] border border-orange-500/30 hover:border-orange-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-orange-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-orange-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0">
                         <ShoppingBag className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-orange-400">
                             Shop
                           </h3>
@@ -4221,7 +4262,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -4279,13 +4320,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'projects') && (
                 <div className="bg-[#14112E] border border-purple-500/30 hover:border-purple-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-purple-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-purple-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-purple-500/30 bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0">
                         <FolderGit2 className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-purple-400">
                             Projects
                           </h3>
@@ -4302,7 +4343,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('projects')}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4350,13 +4391,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'partners') && (
                 <div className="bg-[#14112E] border border-blue-500/30 hover:border-blue-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-blue-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-blue-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
                         <Users2 className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-blue-400">
                             Partners
                           </h3>
@@ -4373,7 +4414,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('partners')}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4421,13 +4462,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'contact') && (
                 <div className="bg-[#14112E] border border-red-500/30 hover:border-red-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-red-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-red-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 flex items-center justify-center shrink-0">
                         <Mail className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-red-400">
                             Contact
                           </h3>
@@ -4444,7 +4485,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('contact')}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4493,13 +4534,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'investment') && (
                 <div className="bg-[#14112E] border border-emerald-500/30 hover:border-emerald-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4 bg-emerald-500/[0.04]">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-emerald-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className="w-11 h-11 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
                         <TrendingUp className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-emerald-400">
                             Investment
                           </h3>
@@ -4516,7 +4557,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('investment')}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4628,13 +4669,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {filteredTabs.some((t) => t.id === 'projects-innovator') && (
                 <div className={`bg-[#14112E] border ${piTheme.cardBorder} rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between`}>
                   {/* Card Header with Edit button in TOP RIGHT */}
-                  <div className={`p-6 border-b border-white/5 flex items-start justify-between gap-4 ${piTheme.cardHeaderBg}`}>
-                    <div className="flex items-start gap-4">
+                  <div className={`p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 ${piTheme.cardHeaderBg}`}>
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className={`w-11 h-11 rounded-xl border ${piTheme.iconBox} flex items-center justify-center shrink-0`}>
                         <Building2 className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className={`text-base font-bold ${piTheme.titleText}`}>
                             Projects Innovator
                           </h3>
@@ -4651,7 +4692,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('projects-innovator')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${piTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0`}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${piTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto`}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4730,13 +4771,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {/* CARD 11: ATTRACTIVE */}
               {filteredTabs.some((t) => t.id === 'attractive') && (
                 <div className={`bg-[#14112E] border ${attTheme.cardBorder} rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between`}>
-                  <div className={`p-6 border-b border-white/5 flex items-start justify-between gap-4 ${attTheme.cardHeaderBg}`}>
-                    <div className="flex items-start gap-4">
+                  <div className={`p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 ${attTheme.cardHeaderBg}`}>
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className={`w-11 h-11 rounded-xl border ${attTheme.iconBox} flex items-center justify-center shrink-0`}>
                         <Sparkles className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className={`text-base font-bold ${attTheme.titleText}`}>
                             Attractive
                           </h3>
@@ -4753,7 +4794,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('attractive')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${attTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0`}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${attTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto`}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4831,13 +4872,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               {/* CARD 12: MEDICS INNOVATOR */}
               {filteredTabs.some((t) => t.id === 'medics-innovator') && (
                 <div className={`bg-[#14112E] border ${miTheme.cardBorder} rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between`}>
-                  <div className={`p-6 border-b border-white/5 flex items-start justify-between gap-4 ${miTheme.cardHeaderBg}`}>
-                    <div className="flex items-start gap-4">
+                  <div className={`p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 ${miTheme.cardHeaderBg}`}>
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                       <div className={`w-11 h-11 rounded-xl border ${miTheme.iconBox} flex items-center justify-center shrink-0`}>
                         <Stethoscope className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className={`text-base font-bold ${miTheme.titleText}`}>
                             Medics Innovator
                           </h3>
@@ -4854,7 +4895,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenPageEditor('medics-innovator')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${miTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0`}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${miTheme.primaryBtn} text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto`}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       Edit Page
@@ -4948,10 +4989,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       className="bg-[#14112E] border border-white/10 hover:border-white/20 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between"
                     >
                       {/* Card Header with Edit button in TOP RIGHT */}
-                      <div className="p-6 border-b border-white/5 flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
+                      <div className="p-4 sm:p-6 border-b border-white/5 flex items-start justify-between gap-3 sm:gap-4">
+                        <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
                           {renderCardHeaderIcon(cardColor, tab.iconName)}
-                          <div>
+                          <div className="min-w-0">
                             <h3 className={`text-base font-bold ${getTitleColorClass(cardColor)}`}>
                               {tab.label}
                             </h3>
@@ -5011,17 +5052,17 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           <div className="space-y-6">
             {/* Editor Top Bar */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/10">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 min-w-0">
                 <Button
                   variant="outline"
                   onClick={handleBackToOverview}
-                  className="border-white/10 text-white hover:bg-white/10 flex items-center gap-2 text-xs py-2 cursor-pointer"
+                  className="border-white/10 text-white hover:bg-white/10 flex items-center gap-2 text-xs py-2 cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4 text-[#F68E2D]" />
                   Back to CMS Overview
                 </Button>
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex flex-wrap items-center gap-2">
                     Editing {activeEditingTab.label}{' '}
                     <span className="text-sm font-normal text-[#F68E2D]">
                       ({activeEditingTab.labelAr})
@@ -5033,7 +5074,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 {/* Language Switcher: EN / AR direct toggle */}
                 <div className="bg-white/5 border border-white/10 rounded-lg p-1 flex items-center gap-1">
                   <button
@@ -5267,7 +5308,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
 
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start bg-white/5 p-4 rounded-xl border border-white/5">
-                        <div className="flex flex-col items-center gap-3 text-center">
+                        <div className="flex flex-col items-center gap-3 text-center min-w-0">
                           <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-[#F68E2D] shadow-md bg-black/40">
                             {data.hero.founder.image ? (
                               <img
@@ -5809,7 +5850,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           3
                         </span>
                         <div>
-                          <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                             <Target className="w-4 h-4 text-[#F68E2D]" />
                             Section III: Purpose, Vision & Mission
                           </CardTitle>
@@ -6089,7 +6130,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           4
                         </span>
                         <div>
-                          <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                             <TrendingUp className="w-4 h-4 text-[#F68E2D]" />
                             Section IV: Key Figures
                           </CardTitle>
@@ -6205,9 +6246,56 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
                     </div>
 
+                    {/* Section Description */}
+                    <div>
+                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-1.5">
+                        Section Description ({activeLangTab === 'en' ? '🇬🇧 English' : '🇸🇦 العربية'})
+                      </label>
+                      {activeLangTab === 'en' ? (
+                        <textarea
+                          rows={2}
+                          value={data.keyFiguresSection?.description?.en || ''}
+                          onChange={(e) =>
+                            setData({
+                              ...data,
+                              keyFiguresSection: {
+                                ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                description: {
+                                  ...(data.keyFiguresSection?.description || { en: '', ar: '' }),
+                                  en: e.target.value,
+                                },
+                              },
+                            })
+                          }
+                          placeholder="Measurable milestones across healthcare, infrastructure, and global supply partnerships."
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
+                        />
+                      ) : (
+                        <textarea
+                          rows={2}
+                          dir="rtl"
+                          value={data.keyFiguresSection?.description?.ar || ''}
+                          onChange={(e) =>
+                            setData({
+                              ...data,
+                              keyFiguresSection: {
+                                ...(data.keyFiguresSection || initialCmsKeyFiguresData),
+                                description: {
+                                  ...(data.keyFiguresSection?.description || { en: '', ar: '' }),
+                                  ar: e.target.value,
+                                },
+                              },
+                            })
+                          }
+                          placeholder="إنجازات ملموسة عبر قطاعات الرعاية الصحية والبنية التحتية وشراكات التوريد العالمية."
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right resize-none"
+                        />
+                      )}
+                    </div>
+
                     {/* Figure | Label Table Editor */}
                     <div className="pt-4 border-t border-white/10 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                           Figures &amp; Labels ({data.keyFiguresSection?.figures?.length || 0})
                         </h3>
@@ -6329,6 +6417,15 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               ? data.keyFiguresSection?.title?.ar || 'الأرقام الرئيسية'
                               : data.keyFiguresSection?.title?.en || 'Key Figures'}
                           </h4>
+                          {(data.keyFiguresSection?.description?.[activeLangTab] ||
+                            data.keyFiguresSection?.description?.en) && (
+                            <p className="text-xs text-white/60 mt-1">
+                              {activeLangTab === 'ar'
+                                ? data.keyFiguresSection?.description?.ar ||
+                                  data.keyFiguresSection?.description?.en
+                                : data.keyFiguresSection?.description?.en}
+                            </p>
+                          )}
                         </div>
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
                           Live Section Preview
@@ -6367,7 +6464,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         5
                       </span>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <Zap className="w-4 h-4 text-[#F68E2D]" />
                           Section V: Call-To-Action Banner
                         </CardTitle>
@@ -6859,7 +6956,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             {brand.logoUrl ? (
                               <img
                                 src={brand.logoUrl}
-                                alt={brand.name}
+                                alt={brand.name?.en || brand.name?.ar || 'Brand logo'}
                                 className="max-h-full max-w-full object-contain filter brightness-110"
                                 onError={(e) => {
                                   e.currentTarget.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=200&q=80';
@@ -6871,13 +6968,29 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           </div>
 
                           <div>
-                            <label className="text-[11px] text-white/60 block mb-1">Brand Name</label>
+                            <label className="text-[11px] text-white/60 block mb-1">
+                              🇬🇧 Brand Name (English)
+                            </label>
                             <input
                               type="text"
-                              value={brand.name}
-                              onChange={(e) => handleCentralBrandChange(bIdx, 'name', e.target.value)}
+                              value={brand.name?.en || ''}
+                              onChange={(e) => handleCentralBrandNameChange(bIdx, 'en', e.target.value)}
                               placeholder="e.g. Aramco Ventures"
                               className="w-full px-2.5 py-1.5 text-xs rounded bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] text-[#F68E2D] block mb-1 text-right">
+                              🇸🇦 اسم العلامة التجارية (بالعربية)
+                            </label>
+                            <input
+                              type="text"
+                              dir="rtl"
+                              value={brand.name?.ar || ''}
+                              onChange={(e) => handleCentralBrandNameChange(bIdx, 'ar', e.target.value)}
+                              placeholder="مثال: أرامكو فنتشرز"
+                              className="w-full px-2.5 py-1.5 text-xs rounded bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
                             />
                           </div>
 
@@ -7400,7 +7513,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </span>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <History className="w-4 h-4 text-[#F68E2D]" />
                           Section 2: Our Heritage & Foundation
                         </CardTitle>
@@ -7668,7 +7781,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           3
                         </span>
                         <div>
-                          <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                             <TrendingUp className="w-4 h-4 text-[#F68E2D]" />
                             Section 3: Journey & Milestones Cards
                           </CardTitle>
@@ -7917,7 +8030,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           4
                         </span>
                         <div>
-                          <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                             <Award className="w-4 h-4 text-[#F68E2D]" />
                             Section 4: Our Impact in Numbers (Stat Boxes)
                           </CardTitle>
@@ -8096,7 +8209,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 5: OUR LEADERSHIP (IMAGE 6) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
                           5
@@ -8347,7 +8460,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 6: OUR MANAGEMENT TEAM (IMAGE 7) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
                           6
@@ -8685,7 +8798,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 7: OUR CORE VALUES (IMAGE 8) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
                           7
@@ -8947,7 +9060,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 8: OUR HISTORY & OWNERSHIP (IMAGE 9) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
                           8
@@ -9209,7 +9322,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 9: OUR PURPOSE & OBJECTIVES (IMAGE 10) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
                           9
@@ -9848,7 +9961,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
               <div className="space-y-8">
                 {/* SECTION 1: COMPANY PROFILE (IMAGE 1) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-700 flex items-center justify-center font-bold text-white text-xs">
                         1
@@ -9953,7 +10066,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                 {/* SECTION 2: WHO WE ARE (IMAGE 2) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-700 flex items-center justify-center font-bold text-white text-xs">
                         2
@@ -10243,7 +10356,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                 {/* SECTION 3: WHAT GUIDES US (IMAGE 3) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-700 flex items-center justify-center font-bold text-white text-xs">
                         3
@@ -10713,7 +10826,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                 </Card>
                 {/* OUR SERVICES — SECTION HEADER */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-700 flex items-center justify-center font-bold text-white text-xs">
                         ★
@@ -10846,7 +10959,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Our Products</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: منتجاتنا)</span>
                         </CardTitle>
@@ -10945,7 +11058,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     {/* Products Grid Manager */}
                     <div className="pt-4 border-t border-white/10">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <h4 className="text-sm font-semibold text-white">
                             Products Catalog ({shopData.headerSection.products.length} Items)
                           </h4>
@@ -11047,8 +11160,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             className="bg-[#12162e] border border-white/10 hover:border-white/20 rounded-xl p-5 space-y-5 transition-all shadow-lg"
                           >
                             {/* Product Header */}
-                            <div className="flex items-center justify-between pb-3 border-b border-white/5">
-                              <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+                              <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
                                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/10 border border-orange-500/30 text-orange-400">
                                   Product #{pIdx + 1}
                                 </span>
@@ -11057,16 +11170,16 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                     {product.division}
                                   </span>
                                 )}
-                                <span className="text-xs font-semibold text-white">
+                                <span className="text-xs font-semibold text-white break-words">
                                   {activeLangTab === 'ar' ? (product.name?.ar || 'منتج جديد') : (product.name?.en || 'New Product')}
                                 </span>
                                 {product.brand?.en && (
-                                  <span className="text-[11px] text-white/40">
+                                  <span className="text-[11px] text-white/40 break-words">
                                     • {product.brand.en}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditShopModal(product)}
@@ -11217,8 +11330,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                             {/* Key Specifications Manager */}
                             <div className="p-3.5 bg-black/20 rounded-lg border border-white/5 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-white/85 flex items-center gap-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label className="text-xs font-semibold text-white/85 flex flex-wrap items-center gap-2 min-w-0">
                                   <span>Key Specifications</span>
                                   <span className="text-[11px] text-white/40">
                                     ({product.specifications?.length || 0} specs)
@@ -11227,7 +11340,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                 <button
                                   type="button"
                                   onClick={() => handleAddProductSpecification(pIdx)}
-                                  className="px-2.5 py-1 text-[11px] rounded bg-[#F68E2D]/20 hover:bg-[#F68E2D] text-[#F68E2D] hover:text-white border border-[#F68E2D]/40 transition-all flex items-center gap-1 cursor-pointer font-semibold"
+                                  className="px-2.5 py-1 text-[11px] rounded bg-[#F68E2D]/20 hover:bg-[#F68E2D] text-[#F68E2D] hover:text-white border border-[#F68E2D]/40 transition-all flex items-center gap-1 cursor-pointer font-semibold shrink-0 whitespace-nowrap"
                                 >
                                   <Plus className="w-3 h-3" />
                                   Add Specification
@@ -11331,15 +11444,15 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                             {/* Certification Badges Manager */}
                             <div className="p-3.5 bg-black/20 rounded-lg border border-white/5 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-white/80 flex items-center gap-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label className="text-xs font-semibold text-white/80 flex flex-wrap items-center gap-2 min-w-0">
                                   <span>Certification Badges & Tags</span>
                                   <span className="text-[11px] text-white/40">({product.badges?.length || 0} badges)</span>
                                 </label>
                                 <button
                                   type="button"
                                   onClick={() => handleAddProductBadge(pIdx)}
-                                  className="px-2.5 py-1 text-[11px] rounded bg-white/10 hover:bg-white/15 text-white/90 transition-all flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1 text-[11px] rounded bg-white/10 hover:bg-white/15 text-white/90 transition-all flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                   <Plus className="w-3 h-3" />
                                   Add Badge
@@ -11350,9 +11463,9 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                 {(product.badges || []).map((badge, bIdx) => (
                                   <div
                                     key={badge.id || `b-${bIdx}`}
-                                    className="flex items-center gap-1.5 p-2 rounded-lg bg-white/5 border border-white/10"
+                                    className="flex items-center gap-1.5 p-2 rounded-lg bg-white/5 border border-white/10 min-w-0"
                                   >
-                                    <div className="flex-1 space-y-1">
+                                    <div className="flex-1 min-w-0 space-y-1">
                                       {activeLangTab === 'en' ? (
                                         <input
                                           type="text"
@@ -11449,7 +11562,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Our Projects</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: مشاريعنا)</span>
                         </CardTitle>
@@ -11548,7 +11661,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     {/* Projects Grid Manager */}
                     <div className="pt-4 border-t border-white/10 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <h4 className="text-sm font-semibold text-white">
                             Project Initiatives ({projectsData.headerSection.projects.length} Cards)
                           </h4>
@@ -11559,7 +11672,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <button
                           type="button"
                           onClick={handleAddProject}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shrink-0 self-start sm:self-auto whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Add Project
@@ -11629,16 +11742,16 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           >
                             <div className="space-y-4">
                               {/* Card Header with index and remove button */}
-                              <div className="flex items-center justify-between pb-3 border-b border-white/5">
-                                <div className="flex items-center gap-2">
-                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/10 border border-purple-500/30 text-purple-400">
+                              <div className="flex items-start sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+                                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/10 border border-purple-500/30 text-purple-400 shrink-0">
                                     #{pIdx + 1}
                                   </span>
-                                  <span className="text-xs font-semibold text-white">
+                                  <span className="text-xs font-semibold text-white break-words min-w-0">
                                     {activeLangTab === 'ar' ? (project.title?.ar || 'مشروع جديد') : (project.title?.en || 'New Project')}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveProject(pIdx)}
@@ -11805,7 +11918,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: بانر لنعمل معاً)</span>
                         </CardTitle>
@@ -12005,7 +12118,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Our Partners</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: شركاؤنا)</span>
                         </CardTitle>
@@ -12103,8 +12216,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     {/* Partners Grid Manager */}
                     <div className="pt-4 border-t border-white/10">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <h4 className="text-sm font-semibold text-white">
                             Partners Directory ({partnersData.headerSection.partners.length} Partners)
                           </h4>
@@ -12115,7 +12228,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <button
                           type="button"
                           onClick={handleAddPartner}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shrink-0 self-start sm:self-auto whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Add Partner
@@ -12126,28 +12239,28 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         {partnersData.headerSection.partners.map((partner, pIdx) => (
                           <div
                             key={partner.id || `partner-${pIdx}`}
-                            className="bg-[#12162e] border border-white/10 hover:border-white/20 rounded-xl p-5 space-y-4 transition-all shadow-lg flex flex-col justify-between"
+                            className="bg-[#12162e] border border-white/10 hover:border-white/20 rounded-xl p-4 sm:p-5 space-y-4 transition-all shadow-lg flex flex-col justify-between min-w-0"
                           >
-                            <div className="space-y-4">
+                            <div className="space-y-4 min-w-0">
                               {/* Header row */}
-                              <div className="flex items-center justify-between pb-3 border-b border-white/5">
-                                <div className="flex items-center gap-2">
-                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 border border-blue-500/30 text-blue-400">
+                              <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/5">
+                                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 border border-blue-500/30 text-blue-400 shrink-0">
                                     #{pIdx + 1}
                                   </span>
-                                  <span className="text-xs font-semibold text-white">
+                                  <span className="text-xs font-semibold text-white break-words min-w-0">
                                     {activeLangTab === 'ar' ? (partner.name?.ar || 'شريك جديد') : (partner.name?.en || 'New Partner')}
                                   </span>
-                                  {partner.category?.en && (
-                                    <span className="text-[11px] text-red-400">
-                                      • {partner.category.en}
+                                  {(activeLangTab === 'ar' ? partner.category?.ar : partner.category?.en) && (
+                                    <span className="text-[11px] text-red-400 break-words min-w-0">
+                                      • {activeLangTab === 'ar' ? partner.category.ar : partner.category.en}
                                     </span>
                                   )}
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleRemovePartner(pIdx)}
-                                  className="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
+                                  className="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
                                   title="Remove Partner"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -12300,7 +12413,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: بانر لنعمل معاً)</span>
                         </CardTitle>
@@ -12500,7 +12613,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Contact Us & Send an Enquiry</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: اتصل بنا ونموذج الاستفسار)</span>
                         </CardTitle>
@@ -12637,7 +12750,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: Get in Touch with Us (Corporate Office & Map)</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: المكتب الرئيسي وتفاصيل التواصل)</span>
                         </CardTitle>
@@ -13353,7 +13466,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Investment Opportunities Header</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: ترويسة فرص الاستثمار)</span>
                         </CardTitle>
@@ -13426,7 +13539,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: Institutional Mission</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: المهمة المؤسسية)</span>
                         </CardTitle>
@@ -13525,13 +13638,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                 {/* SECTION 3: MACROECONOMIC DRIVERS (IMAGE 3) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xs">
                         3
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 3: Macroeconomic Drivers</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثالث: المحركات الاقتصادية الكلية)</span>
                         </CardTitle>
@@ -13761,13 +13874,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                 {/* SECTION 4: OUR FOCUS SECTORS (IMAGE 4) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xs">
                         4
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 4: Our Focus Sectors</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الرابع: قطاعات تركيزنا)</span>
                         </CardTitle>
@@ -14015,13 +14128,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                 {/* SECTION 5: THE INVESTMENT ENVIRONMENT (IMAGE 5) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-row items-center justify-between">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xs">
                         5
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 5: The Investment Environment</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الخامس: البيئة الاستثمارية)</span>
                         </CardTitle>
@@ -14287,7 +14400,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         6
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 6: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم السادس: بنر لنعمل معاً)</span>
                         </CardTitle>
@@ -14299,8 +14412,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     {/* Live Gradient Preview Box */}
-                    <div className="relative rounded-2xl overflow-hidden shadow-xl border border-red-500/30 text-center p-8 bg-gradient-to-br from-[#70101d] via-[#851624] to-[#4e0912]">
-                      <div className="relative z-10 max-w-2xl mx-auto space-y-3">
+                    <div className="relative rounded-2xl overflow-hidden shadow-xl border border-red-500/30 text-center p-5 sm:p-8 bg-gradient-to-br from-[#70101d] via-[#851624] to-[#4e0912]">
+                      <div className="max-w-2xl mx-auto space-y-3">
                         <p className="text-xs font-bold text-white/80 tracking-widest uppercase">
                           — {investmentData.bannerSection.tagline[activeLangTab] || "LET'S WORK TOGETHER"} —
                         </p>
@@ -14497,7 +14610,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Hero Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: بانر الواجهة)</span>
                         </CardTitle>
@@ -14737,7 +14850,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: About Projects Innovator</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: عن مبتكر المشاريع)</span>
                         </CardTitle>
@@ -14841,7 +14954,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         3
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 3: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثالث: بانر لنعمل معاً)</span>
                         </CardTitle>
@@ -15031,7 +15144,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Hero Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: بانر الواجهة)</span>
                         </CardTitle>
@@ -15271,7 +15384,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: About Attractive</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: عن الشركة)</span>
                         </CardTitle>
@@ -15374,7 +15487,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         3
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 3: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثالث: بانر لنعمل معاً)</span>
                         </CardTitle>
@@ -15564,7 +15677,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         1
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 1: Hero Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الأول: بانر الواجهة)</span>
                         </CardTitle>
@@ -15804,7 +15917,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         2
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 2: About Medics Innovator</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثاني: عن الشركة)</span>
                         </CardTitle>
@@ -15907,7 +16020,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         3
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                        <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                           <span>Section 3: Let's Work Together Banner</span>
                           <span className="text-xs text-white/50 font-normal">(القسم الثالث: بانر لنعمل معاً)</span>
                         </CardTitle>
@@ -17828,11 +17941,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {brand.logoUrl ? (
                             <img
                               src={brand.logoUrl}
-                              alt={brand.name}
+                              alt={brand.name?.[previewLang] || brand.name?.en || brand.name?.ar || ''}
                               className="h-7 max-w-[120px] object-contain filter brightness-125"
                             />
                           ) : (
-                            <span className="text-xs text-white/60 font-semibold">{brand.name}</span>
+                            <span className="text-xs text-white/60 font-semibold">
+                              {brand.name?.[previewLang] || brand.name?.en || brand.name?.ar}
+                            </span>
                           )}
                         </div>
                       ))}
@@ -17999,12 +18114,12 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {b.logoUrl ? (
                             <img
                               src={b.logoUrl}
-                              alt={b.name}
+                              alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-7 sm:h-9 w-auto max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all brightness-150"
                             />
                           ) : (
                             <span className="text-xs sm:text-sm font-bold tracking-widest text-white/60">
-                              {b.name}
+                              {b.name?.[previewLang] || b.name?.en || b.name?.ar}
                             </span>
                           )}
                         </div>
@@ -18163,12 +18278,12 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {b.logoUrl ? (
                             <img
                               src={b.logoUrl}
-                              alt={b.name}
+                              alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-7 sm:h-9 w-auto max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all brightness-150"
                             />
                           ) : (
                             <span className="text-xs sm:text-sm font-bold tracking-widest text-white/60">
-                              {b.name}
+                              {b.name?.[previewLang] || b.name?.en || b.name?.ar}
                             </span>
                           )}
                         </div>
@@ -18297,7 +18412,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             {b.logoUrl ? (
                               <img
                                 src={b.logoUrl}
-                                alt={b.name}
+                                alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                                 className="max-h-12 max-w-full object-contain filter brightness-125 group-hover:scale-105 transition-transform"
                                 onError={(e) => {
                                   e.currentTarget.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=100&q=80';
@@ -18309,7 +18424,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           </div>
                           <div>
                             <p className="font-bold text-white text-xs group-hover:text-[#F68E2D] transition-colors">
-                              {b.name}
+                              {b.name?.[previewLang] || b.name?.en || b.name?.ar}
                             </p>
                             {b.websiteUrl && (
                               <a
@@ -18375,14 +18490,16 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {b.logoUrl && (
                             <img
                               src={b.logoUrl}
-                              alt={b.name}
+                              alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-8 max-w-[120px] object-contain filter brightness-125"
                               onError={(e) => {
                                 e.currentTarget.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=100&q=80';
                               }}
                             />
                           )}
-                          <span className="text-xs font-medium text-white/80">{b.name}</span>
+                          <span className="text-xs font-medium text-white/80">
+                            {b.name?.[previewLang] || b.name?.en || b.name?.ar}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -18542,6 +18659,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
                         {data.keyFiguresSection?.title?.[previewLang] || (previewLang === 'ar' ? 'الأرقام الرئيسية' : 'Key Figures')}
                       </h2>
+                      {(data.keyFiguresSection?.description?.[previewLang] ||
+                        data.keyFiguresSection?.description?.en) && (
+                        <p className="text-xs sm:text-sm text-white/60">
+                          {data.keyFiguresSection?.description?.[previewLang] ||
+                            data.keyFiguresSection?.description?.en}
+                        </p>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

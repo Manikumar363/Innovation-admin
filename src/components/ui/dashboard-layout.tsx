@@ -441,7 +441,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Header */}
-        <header className="bg-[#14112E] text-white px-6 py-4 flex items-center justify-between sticky top-0 z-10 border-b border-white/5">
+        <header className="bg-[#14112E] text-white px-6 py-4 flex items-center justify-between sticky top-0 z-40 border-b border-white/5">
           <button
             className="md:hidden mr-4 text-white p-1 hover:bg-white/10 rounded cursor-pointer"
             onClick={toggleSidebar}
@@ -516,6 +516,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                 className="p-1.5 hover:bg-white/10 rounded-full cursor-pointer relative flex items-center justify-center transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
+                  setIsProfileMenuOpen(false);
                   setIsNotificationOpen((prev) => !prev);
                 }}
                 title="Notifications"
@@ -528,7 +529,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               {/* Notification Popover Modal */}
               {isNotificationOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#14112E] border border-white/20 rounded-xl shadow-2xl p-4 z-50 space-y-3 text-left"
+                  className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-[#14112E] border border-white/20 rounded-xl shadow-2xl p-4 z-50 space-y-3 text-left"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
@@ -595,7 +596,8 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                 className="p-1 hover:bg-white/10 rounded-full flex items-center gap-2.5 focus:outline-none cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setIsProfileMenuOpen(!isProfileMenuOpen);
+                  setIsNotificationOpen(false);
+                  setIsProfileMenuOpen((prev) => !prev);
                 }}
               >
                 <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-white/10 border border-white/20">
@@ -617,7 +619,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
               {isProfileMenuOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-56 bg-[#14112E] border border-white/10 rounded-lg shadow-2xl py-2 z-20"
+                  className="absolute right-0 mt-2 w-56 bg-[#14112E] border border-white/10 rounded-lg shadow-2xl py-2 z-50"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="px-4 py-2 border-b border-white/10 mb-1">
