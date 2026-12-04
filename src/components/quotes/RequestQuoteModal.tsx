@@ -57,7 +57,8 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
   const isPharmaProduct = (p: ShopProductCard) =>
     Boolean(
-      p.mohRegistrationNo?.trim() ||
+      p.isPharmaceutical ||
+        p.mohRegistrationNo?.trim() ||
         p.genericName?.trim() ||
         p.dosageFormStrength?.trim() ||
         (p.categories || []).some((c) => /pharma/i.test(c))

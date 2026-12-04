@@ -657,12 +657,18 @@ export const ShopPage: React.FC = () => {
                         <span className="truncate">{product.warranty}</span>
                       </div>
                     )}
-                    {(product.mohRegistrationNo ||
+                    {(product.isPharmaceutical ||
+                      product.mohRegistrationNo ||
                       product.genericName ||
                       product.dosageFormStrength) && (
                       <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-[10px] text-purple-200 space-y-0.5 mt-1">
-                        <div className="font-bold flex items-center gap-1 text-purple-300">
-                          <Pill className="w-3 h-3" /> Pharma Details
+                        <div className="font-bold flex items-center justify-between gap-1 text-purple-300">
+                          <span className="inline-flex items-center gap-1">
+                            <Pill className="w-3 h-3" /> Pharma Details
+                          </span>
+                          <span className="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-400/30 text-[9px]">
+                            isPharmaceutical: {product.isPharmaceutical ? 'true' : 'false'}
+                          </span>
                         </div>
                         {product.mohRegistrationNo && (
                           <div>MOH Reg: {product.mohRegistrationNo}</div>

@@ -99,6 +99,15 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         productType: product.productType || 'Quote Only',
         priceUsd: product.priceUsd || '',
         verificationRequired: Boolean(product.verificationRequired),
+        isPharmaceutical:
+          product.isPharmaceutical !== undefined
+            ? Boolean(product.isPharmaceutical)
+            : Boolean(
+                product.mohRegistrationNo?.trim() ||
+                  product.genericName?.trim() ||
+                  product.dosageFormStrength?.trim() ||
+                  existingCategories.some((c) => /pharma/i.test(c))
+              ),
         mohRegistrationNo: product.mohRegistrationNo || '',
         genericName: product.genericName || '',
         dosageFormStrength: product.dosageFormStrength || '',
@@ -1114,9 +1123,26 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
 
               {/* PHARMA ONLY FIELDS */}
               <div className="p-4 rounded-xl bg-purple-500/[0.04] border border-purple-500/20 space-y-3">
-                <h4 className="text-xs font-bold text-purple-300 uppercase tracking-wider">
-                  Pharmaceutical Information (Pharma Only)
-                </h4>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold text-purple-300 uppercase tracking-wider">
+                    Pharmaceutical Information (Pharma Only)
+                  </h4>
+                  <label className="inline-flex items-center gap-2 text-xs text-purple-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.isPharmaceutical)}
+                      onChange={(e) =>
+                        setFormData((p) =>
+                          p ? { ...p, isPharmaceutical: e.target.checked } : p
+                        )
+                      }
+                      className="rounded border-purple-400/40 bg-black/40 text-purple-500 focus:ring-purple-500"
+                    />
+                    <span>
+                      isPharmaceutical (Show Licence Number on Request Quote)
+                    </span>
+                  </label>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
@@ -1126,11 +1152,18 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                     <input
                       type="text"
                       value={formData.mohRegistrationNo || ''}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = e.target.value;
                         setFormData((p) =>
-                          p ? { ...p, mohRegistrationNo: e.target.value } : p
-                        )
-                      }
+                          p
+                            ? {
+                                ...p,
+                                mohRegistrationNo: val,
+                                isPharmaceutical: val.trim() ? true : p.isPharmaceutical,
+                              }
+                            : p
+                        );
+                      }}
                       placeholder="e.g. MOH-PH-2025-102"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
                     />
@@ -1143,9 +1176,18 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                     <input
                       type="text"
                       value={formData.genericName || ''}
-                      onChange={(e) =>
-                        setFormData((p) => (p ? { ...p, genericName: e.target.value } : p))
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData((p) =>
+                          p
+                            ? {
+                                ...p,
+                                genericName: val,
+                                isPharmaceutical: val.trim() ? true : p.isPharmaceutical,
+                              }
+                            : p
+                        );
+                      }}
                       placeholder="e.g. Amoxicillin Trihydrate"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
                     />
@@ -1158,11 +1200,18 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                     <input
                       type="text"
                       value={formData.dosageFormStrength || ''}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = e.target.value;
                         setFormData((p) =>
-                          p ? { ...p, dosageFormStrength: e.target.value } : p
-                        )
-                      }
+                          p
+                            ? {
+                                ...p,
+                                dosageFormStrength: val,
+                                isPharmaceutical: val.trim() ? true : p.isPharmaceutical,
+                              }
+                            : p
+                        );
+                      }}
                       placeholder="e.g. 500mg Capsule / 100ml Vial"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
                     />

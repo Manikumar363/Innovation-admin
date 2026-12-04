@@ -428,6 +428,12 @@ export interface FounderCompanyItem {
   isActive?: boolean;
 }
 
+export interface FounderBiographyPoint {
+  id?: string;
+  en: string;
+  ar: string;
+}
+
 export interface CmsFounderData {
   _id?: string;
   founderProfile: {
@@ -435,6 +441,10 @@ export interface CmsFounderData {
     role: BilingualText;
     name: BilingualText;
     subtitle: BilingualText;
+  };
+  biographySection?: {
+    title: BilingualText;
+    points: FounderBiographyPoint[];
   };
   messageSection: {
     eyebrow: BilingualText;
@@ -479,6 +489,29 @@ export const initialCmsFounderData: CmsFounderData = {
       en: 'A message from our founder',
       ar: 'رسالة من مؤسسنا',
     },
+  },
+  biographySection: {
+    title: {
+      en: 'Founder biography (short)',
+      ar: 'السيرة الذاتية للمؤسس (مختصرة)',
+    },
+    points: [
+      {
+        id: 'bio-pt-1',
+        en: 'Businessman and expert',
+        ar: 'رجل أعمال وخبير',
+      },
+      {
+        id: 'bio-pt-2',
+        en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+        ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+      },
+      {
+        id: 'bio-pt-3',
+        en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+        ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+      },
+    ],
   },
   messageSection: {
     eyebrow: {
@@ -603,6 +636,30 @@ export const initialCmsFounderData: CmsFounderData = {
       en: 'Together, we build opportunities for a better future.',
       ar: 'معاً، نبني فرصاً لمستقبل أفضل.',
     },
+  },
+  isActive: true,
+};
+
+// ==================== PARENT COMPANY INTERFACES ====================
+export interface CmsParentCompanyData {
+  _id?: string;
+  websiteName: BilingualText;
+  logo: string;
+  shortDescription: BilingualText;
+  isActive: boolean;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+export const initialCmsParentCompanyData: CmsParentCompanyData = {
+  websiteName: {
+    en: 'Al Mobtaker Group',
+    ar: 'مجموعة المبتكر',
+  },
+  logo: '',
+  shortDescription: {
+    en: 'The parent holding company overseeing specialized divisions across medical supply, pharmaceuticals, and strategic infrastructure.',
+    ar: 'الشركة الأم القابضة التي تشرف على الأقسام المتخصصة في الإمدادات الطبية والمستحضرات الصيدلانية والبنية التحتية الاستراتيجية.',
   },
   isActive: true,
 };
@@ -1572,6 +1629,7 @@ export interface ShopProductCard {
   productType?: 'Quote Only' | 'Fixed Price' | string;
   priceUsd?: string;
   verificationRequired?: boolean;
+  isPharmaceutical?: boolean;
   mohRegistrationNo?: string;
   genericName?: string;
   dosageFormStrength?: string;
@@ -1727,6 +1785,8 @@ export interface ContactCorporateOfficeSection {
   workingHoursLabel: BilingualText;
   workingHoursValue: BilingualText;
   workingHoursNotes: BilingualText;
+  websiteLabel?: BilingualText;
+  websiteValue?: string;
   socialMediaLabel: BilingualText;
   socialMediaNotes: BilingualText;
   socialMedia: {
@@ -2971,6 +3031,11 @@ export const initialCmsContactData: CmsContactData = {
       en: '[Owner to confirm. Suggested: Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time).]',
       ar: '[بانتظار تأكيد المالك. المقترح: الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (بتوقيت بغداد).]',
     },
+    websiteLabel: {
+      en: 'Website',
+      ar: 'الموقع الإلكتروني',
+    },
+    websiteValue: '',
     socialMediaLabel: {
       en: 'Follow Us on Social Media',
       ar: 'تابعنا على وسائل التواصل الاجتماعي',
@@ -6073,6 +6138,75 @@ export const cmsService = {
       return { success: true, data: result.data, message: result.message };
     } catch (err) {
       console.warn('Failed to save Our Companies to backend, saved to local cache:', err);
+      return {
+        success: true,
+        data: merged,
+        message: 'Saved locally in cache (backend offline)',
+      };
+    }
+  },
+
+  // ==================== PARENT COMPANY API METHODS ====================
+  async getParentCompany(): Promise<CmsParentCompanyData> {
+    const PARENT_COMPANY_CACHE_KEY = 'cms_parent_company_data';
+    try {
+      const res = await cmsFetch(`${API_BASE}/api/cms/parent-company`, undefined, true);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          localStorage.setItem(PARENT_COMPANY_CACHE_KEY, JSON.stringify(json.data));
+          return json.data;
+        }
+      }
+    } catch (err) {
+      console.warn('Backend unavailable or error for Parent Company, reading from local cache:', err);
+    }
+
+    const cached = localStorage.getItem(PARENT_COMPANY_CACHE_KEY);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch {
+        // ignore
+      }
+    }
+    return initialCmsParentCompanyData;
+  },
+
+  async updateParentCompany(
+    payload: Partial<CmsParentCompanyData>
+  ): Promise<{ success: boolean; data?: CmsParentCompanyData; message?: string }> {
+    const PARENT_COMPANY_CACHE_KEY = 'cms_parent_company_data';
+    const merged: CmsParentCompanyData = {
+      ...initialCmsParentCompanyData,
+      ...payload,
+      websiteName: {
+        ...initialCmsParentCompanyData.websiteName,
+        ...(payload.websiteName || {}),
+      },
+      shortDescription: {
+        ...initialCmsParentCompanyData.shortDescription,
+        ...(payload.shortDescription || {}),
+      },
+    };
+    localStorage.setItem(PARENT_COMPANY_CACHE_KEY, JSON.stringify(merged));
+
+    try {
+      const res = await cmsFetch(`${API_BASE}/api/cms/parent-company`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(merged),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP error ${res.status}`);
+      }
+      const result = await res.json();
+      if (result.data) {
+        localStorage.setItem(PARENT_COMPANY_CACHE_KEY, JSON.stringify(result.data));
+      }
+      return { success: true, data: result.data || merged, message: result.message };
+    } catch (err) {
+      console.warn('Failed to save Parent Company to backend, saved to local cache:', err);
       return {
         success: true,
         data: merged,

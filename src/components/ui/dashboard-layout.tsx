@@ -176,6 +176,25 @@ const CertificatesIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+const ParentCompanyIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 21V9h6v12" />
+    <path d="M7 7h.01" />
+    <path d="M17 7h.01" />
+  </svg>
+);
+
 const ShopIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     width="20"
@@ -220,6 +239,7 @@ const topNavigationItems: NavItem[] = [
   { icon: QuotesIcon, label: "Quote Requests", href: "/quotes" },
   { icon: EnquiriesIcon, label: "Enquiries", href: "/enquiries" },
   { icon: CompaniesIcon, label: "Our Companies", href: "/our-companies" },
+  { icon: ParentCompanyIcon, label: "Parent Company", href: "/parent-company" },
   { icon: ServicesIcon, label: "Services", href: "/services" },
   { icon: FounderIcon, label: "Founder", href: "/founder" },
   { icon: CertificatesIcon, label: "Certificates", href: "/certificates" },
@@ -228,6 +248,7 @@ const topNavigationItems: NavItem[] = [
 ];
 
 const CMS_SEARCH_SECTIONS = [
+  { name: "Parent Company", path: "/parent-company", desc: "Parent holding company website name, logo & short description" },
   { name: "Shop", path: "/shop", desc: "Products catalog, divisions, categories, certifications, pricing & pharma details" },
   { name: "Certificates", path: "/certificates", desc: "ISO certificates, holder, number, scope, issued/expiry dates, image & PDF" },
   { name: "Excel / CSV Sheet", path: "/excel-sheet", desc: "Download Excel templates, upload sheets, validate & bulk import products" },
@@ -364,6 +385,7 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               (item.href === "/quotes" && (pathname.includes("/quotes") || pathname.includes("/quote-requests"))) ||
               (item.href === "/enquiries" && (pathname.includes("/enquiries") || pathname.includes("/enquiry"))) ||
               (item.href === "/our-companies" && (pathname.includes("/our-companies") || pathname.includes("/companies"))) ||
+              (item.href === "/parent-company" && pathname.includes("/parent-company")) ||
               (item.href === "/services" && (pathname.includes("/services") || pathname.includes("/business-areas"))) ||
               (item.href === "/certificates" && pathname.includes("/certificate")) ||
               (item.href === "/shop" && (pathname.includes("/shop") || pathname.includes("/products")));

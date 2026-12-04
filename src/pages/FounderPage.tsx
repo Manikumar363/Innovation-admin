@@ -47,6 +47,17 @@ export const FounderPage: React.FC = () => {
         ...(res?.founderProfile?.subtitle || {}),
       },
     },
+    biographySection: {
+      title: {
+        ...initialCmsFounderData.biographySection!.title,
+        ...(res?.biographySection?.title || {}),
+      },
+      points:
+        Array.isArray(res?.biographySection?.points) &&
+        res.biographySection.points.length > 0
+          ? res.biographySection.points
+          : initialCmsFounderData.biographySection!.points,
+    },
     messageSection: {
       eyebrow: {
         ...initialCmsFounderData.messageSection.eyebrow,
@@ -178,6 +189,50 @@ export const FounderPage: React.FC = () => {
   };
 
   // Paragraph list helpers
+  const handleAddBioPoint = () => {
+    setData((prev) => ({
+      ...prev,
+      biographySection: {
+        ...(prev.biographySection || initialCmsFounderData.biographySection!),
+        points: [
+          ...(prev.biographySection?.points || []),
+          { id: `bio-pt-${Date.now()}`, en: '', ar: '' },
+        ],
+      },
+    }));
+  };
+
+  const handleUpdateBioPoint = (index: number, value: string) => {
+    setData((prev) => {
+      const bio = prev.biographySection || initialCmsFounderData.biographySection!;
+      const nextPoints = [...(bio.points || [])];
+      nextPoints[index] = {
+        ...nextPoints[index],
+        [activeLangTab]: value,
+      };
+      return {
+        ...prev,
+        biographySection: {
+          ...bio,
+          points: nextPoints,
+        },
+      };
+    });
+  };
+
+  const handleRemoveBioPoint = (index: number) => {
+    setData((prev) => {
+      const bio = prev.biographySection || initialCmsFounderData.biographySection!;
+      return {
+        ...prev,
+        biographySection: {
+          ...bio,
+          points: (bio.points || []).filter((_, i) => i !== index),
+        },
+      };
+    });
+  };
+
   const handleAddParagraph = (section: 'introParagraphs' | 'closingParagraphs') => {
     setData((prev) => ({
       ...prev,
@@ -530,6 +585,124 @@ export const FounderPage: React.FC = () => {
                         className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
                       />
                     </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* FOUNDER BIOGRAPHY (SHORT) */}
+            <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+              <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-bold text-xs flex items-center justify-center border border-[#F68E2D]/30 shrink-0">
+                    <UserCheck className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <CardTitle className="text-base font-bold text-white">
+                      Founder Biography (Short)
+                    </CardTitle>
+                    <p className="text-xs text-white/50">
+                      Section title and unlimited bullet points.
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={handleAddBioPoint}
+                  className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Point
+                </Button>
+              </CardHeader>
+
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-1.5">
+                      Biography Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                    </label>
+                    <input
+                      type="text"
+                      dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                      value={data.biographySection?.title?.[activeLangTab] || ''}
+                      onChange={(e) =>
+                        setData((prev) => {
+                          const bio = prev.biographySection || initialCmsFounderData.biographySection!;
+                          return {
+                            ...prev,
+                            biographySection: {
+                              ...bio,
+                              title: {
+                                ...bio.title,
+                                [activeLangTab]: e.target.value,
+                              },
+                            },
+                          };
+                        })
+                      }
+                        placeholder={
+                          activeLangTab === 'ar'
+                            ? 'السيرة الذاتية للمؤسس (مختصرة)'
+                            : 'Founder biography (short)'
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5 pt-2 border-t border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider">
+                          Biography Bullet Points ({data.biographySection?.points?.length || 0}) —{' '}
+                          {activeLangTab === 'en' ? 'English' : 'Arabic'}
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleAddBioPoint}
+                          className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Point
+                        </button>
+                      </div>
+
+                      {(data.biographySection?.points || []).length === 0 ? (
+                        <div className="text-xs text-white/45 p-4 rounded-xl bg-black/25 border border-dashed border-white/10 text-center">
+                          No biography points added yet. Click &quot;Add Point&quot; above to add bullet points.
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {(data.biographySection?.points || []).map((pt, idx) => (
+                            <div
+                              key={pt.id || `bio-pt-${idx}`}
+                              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10"
+                            >
+                              <span className="w-6 h-6 rounded-md bg-[#F68E2D]/15 text-[#F68E2D] text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                                •
+                              </span>
+                              <input
+                                type="text"
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={pt[activeLangTab] || ''}
+                                onChange={(e) => handleUpdateBioPoint(idx, e.target.value)}
+                                placeholder={
+                                  activeLangTab === 'ar'
+                                    ? 'أدخل نقطة من السيرة الذاتية...'
+                                    : 'Enter biography point (e.g. Businessman and expert)...'
+                                }
+                                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveBioPoint(idx)}
+                                className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
+                                title="Remove point"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                   </div>
                 </div>
               </CardContent>
@@ -1320,6 +1493,22 @@ export const FounderPage: React.FC = () => {
                   {data.founderProfile.subtitle?.[previewLang] || data.founderProfile.subtitle?.en}
                 </p>
               </div>
+
+              {/* 1B. FOUNDER BIOGRAPHY (SHORT) */}
+              {data.biographySection && (
+                <div className="rounded-2xl bg-[#15171b] border border-white/10 p-5 sm:p-6 shadow-xl space-y-3">
+                  <h3 className="text-base sm:text-lg font-bold text-red-400">
+                    {data.biographySection.title?.[previewLang] || data.biographySection.title?.en}
+                  </h3>
+                  <ul className="space-y-2 text-xs sm:text-sm text-white/80 list-disc pl-5">
+                    {(data.biographySection.points || []).map((pt, idx) => (
+                      <li key={pt.id || idx} className="leading-relaxed">
+                        {pt[previewLang] || pt.en}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* 2. TWO-COLUMN MESSAGE + SHOWCASE LAYOUT */}
               <div

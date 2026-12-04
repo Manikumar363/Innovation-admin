@@ -46,7 +46,8 @@ import {
   FileSpreadsheet,
   FileDown,
   Clock,
-  Share2
+  Share2,
+  Globe
 } from 'lucide-react';
 import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -465,6 +466,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         en: res?.corporateOfficeSection?.workingHoursNotes?.en || initialCmsContactData.corporateOfficeSection.workingHoursNotes.en,
         ar: res?.corporateOfficeSection?.workingHoursNotes?.ar || initialCmsContactData.corporateOfficeSection.workingHoursNotes.ar,
       },
+      websiteLabel: {
+        en: res?.corporateOfficeSection?.websiteLabel?.en || initialCmsContactData.corporateOfficeSection.websiteLabel?.en || 'Website',
+        ar: res?.corporateOfficeSection?.websiteLabel?.ar || initialCmsContactData.corporateOfficeSection.websiteLabel?.ar || 'الموقع الإلكتروني',
+      },
+      websiteValue:
+        res?.corporateOfficeSection?.websiteValue !== undefined
+          ? res.corporateOfficeSection.websiteValue
+          : initialCmsContactData.corporateOfficeSection.websiteValue || '',
       socialMediaLabel: {
         en: res?.corporateOfficeSection?.socialMediaLabel?.en || initialCmsContactData.corporateOfficeSection.socialMediaLabel.en,
         ar: res?.corporateOfficeSection?.socialMediaLabel?.ar || initialCmsContactData.corporateOfficeSection.socialMediaLabel.ar,
@@ -2170,6 +2179,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       | 'workingHoursLabel'
       | 'workingHoursValue'
       | 'workingHoursNotes'
+      | 'websiteLabel'
+      | 'websiteValue'
       | 'socialMediaLabel'
       | 'socialMediaNotes',
     langOrVal: string,
@@ -2190,6 +2201,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         field === 'workingHoursLabel' ||
         field === 'workingHoursValue' ||
         field === 'workingHoursNotes' ||
+        field === 'websiteLabel' ||
         field === 'socialMediaLabel' ||
         field === 'socialMediaNotes'
       ) {
@@ -3882,6 +3894,56 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         </div>
                         <p className="text-[11px] text-white/50 font-mono">
                           GET /api/certificates &amp; /api/cms/certificates
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* CARD: PARENT COMPANY (Standalone Section) */}
+              {selectedCategory === 'all' && (
+                <div className="bg-[#14112E] border border-amber-500/30 hover:border-amber-500/50 rounded-2xl shadow-xl overflow-hidden transition-all flex flex-col justify-between">
+                  <div className="p-4 sm:p-6 border-b border-white/5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 bg-amber-500/[0.04]">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                      {renderCardHeaderIcon('orange', 'Building2')}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-base font-bold text-[#F68E2D]">
+                            Parent Company
+                          </h3>
+                          <span className="text-xs text-[#F68E2D]/70 font-normal">
+                            (الشركة الأم)
+                          </span>
+                        </div>
+                        <p className="text-xs text-white/60 mt-0.5 leading-relaxed">
+                          Website name, corporate logo, and short overview description for the parent company.
+                        </p>
+                      </div>
+                    </div>
+
+                    <Link
+                      to="/parent-company"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F68E2D] hover:bg-[#e57e1f] text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Manage Parent Company
+                    </Link>
+                  </div>
+
+                  <div className="divide-y divide-white/5 flex-1 flex flex-col justify-start">
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Website Name, Logo &amp; Short Description
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50 font-mono">
+                          GET /api/parent-company &amp; /api/cms/parent-company
                         </p>
                       </div>
                     </div>
@@ -13312,6 +13374,67 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       )}
                     </div>
 
+                    {/* Website URL Settings */}
+                    <div className="p-4 rounded-xl bg-[#12162e] border border-white/10 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Globe className="w-4 h-4 text-[#F68E2D]" />
+                          <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                            Website Settings (الموقع الإلكتروني)
+                          </h4>
+                        </div>
+                        <span className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+                          Contact Info
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          {activeLangTab === 'en' ? (
+                            <>
+                              <label className="text-[11px] font-semibold text-white/70">
+                                🇬🇧 Website Section Label
+                              </label>
+                              <input
+                                type="text"
+                                value={contactData.corporateOfficeSection.websiteLabel?.en || ''}
+                                onChange={(e) => handleContactCorporateChange('websiteLabel', 'en', e.target.value)}
+                                placeholder="Website"
+                                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <label className="text-[11px] font-semibold text-[#F68E2D] block text-right">
+                                🇸🇦 تسمية الموقع الإلكتروني بالعربية
+                              </label>
+                              <input
+                                type="text"
+                                dir="rtl"
+                                value={contactData.corporateOfficeSection.websiteLabel?.ar || ''}
+                                onChange={(e) => handleContactCorporateChange('websiteLabel', 'ar', e.target.value)}
+                                placeholder="الموقع الإلكتروني"
+                                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
+                              />
+                            </>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-white/70 block">
+                            Website URL
+                          </label>
+                          <input
+                            type="text"
+                            value={contactData.corporateOfficeSection.websiteValue || ''}
+                            onChange={(e) => handleContactCorporateChange('websiteValue', e.target.value)}
+                            placeholder="Website | www.innpr.iq"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     {/* Social Media Links Settings */}
                     <div className="p-4 rounded-xl bg-[#12162e] border border-white/10 space-y-4">
                       <div className="flex items-center justify-between">
@@ -17757,6 +17880,36 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             )}
                           </div>
                         </div>
+
+                        {contactData.corporateOfficeSection.websiteValue && (
+                          <>
+                            <div className="border-t border-white/5" />
+
+                            {/* Website */}
+                            <div className="flex items-start gap-4">
+                              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
+                                <Globe className="w-5 h-5" />
+                              </div>
+                              <div className="space-y-1 min-w-0">
+                                <p className="text-sm font-bold text-white">
+                                  {contactData.corporateOfficeSection.websiteLabel?.[previewLang] || (previewLang === 'ar' ? 'الموقع الإلكتروني' : 'Website')}
+                                </p>
+                                <a
+                                  href={
+                                    /^https?:\/\//i.test(contactData.corporateOfficeSection.websiteValue)
+                                      ? contactData.corporateOfficeSection.websiteValue
+                                      : `https://${contactData.corporateOfficeSection.websiteValue}`
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-sky-400 hover:underline font-medium break-all"
+                                >
+                                  {contactData.corporateOfficeSection.websiteValue}
+                                </a>
+                              </div>
+                            </div>
+                          </>
+                        )}
 
                         <div className="border-t border-white/5" />
 

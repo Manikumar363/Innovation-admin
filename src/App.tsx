@@ -8,6 +8,7 @@ import { CmsHomePage } from "./pages/CmsHomePage";
 import { QuoteRequestsPage } from "./pages/QuoteRequestsPage";
 import { EnquiriesPage } from "./pages/EnquiriesPage";
 import { OurCompaniesPage } from "./pages/OurCompaniesPage";
+import { ParentCompanyPage } from "./pages/ParentCompanyPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { FounderPage } from "./pages/FounderPage";
 import { CertificatesPage } from "./pages/CertificatesPage";
@@ -172,6 +173,20 @@ export const App: React.FC = () => {
         <Route
           path="/cms/founder"
           element={<Navigate to="/founder" replace />}
+        />
+
+        {/* Parent Company Section */}
+        <Route
+          path="/parent-company"
+          element={
+            <ProtectedRoute>
+              <ParentCompanyPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/cms/parent-company"
+          element={<Navigate to="/parent-company" replace />}
         />
 
         {/* Certificates Section */}
