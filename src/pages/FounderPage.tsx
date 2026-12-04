@@ -28,6 +28,12 @@ import {
   initialCmsFounderData,
 } from '../services/cmsService';
 
+const isLocalhostMode =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname === '::1');
+
 export const FounderPage: React.FC = () => {
   const [data, setData] = useState<CmsFounderData>(initialCmsFounderData);
   const [loading, setLoading] = useState<boolean>(true);
@@ -54,7 +60,7 @@ export const FounderPage: React.FC = () => {
       },
       points:
         Array.isArray(res?.biographySection?.points) &&
-        res.biographySection.points.length > 0
+          res.biographySection.points.length > 0
           ? res.biographySection.points
           : initialCmsFounderData.biographySection!.points,
     },
@@ -73,7 +79,7 @@ export const FounderPage: React.FC = () => {
       },
       introParagraphs:
         Array.isArray(res?.messageSection?.introParagraphs) &&
-        res.messageSection.introParagraphs.length > 0
+          res.messageSection.introParagraphs.length > 0
           ? res.messageSection.introParagraphs
           : initialCmsFounderData.messageSection.introParagraphs,
       companiesHeading: {
@@ -82,12 +88,12 @@ export const FounderPage: React.FC = () => {
       },
       companies:
         Array.isArray(res?.messageSection?.companies) &&
-        res.messageSection.companies.length > 0
+          res.messageSection.companies.length > 0
           ? res.messageSection.companies
           : initialCmsFounderData.messageSection.companies,
       closingParagraphs:
         Array.isArray(res?.messageSection?.closingParagraphs) &&
-        res.messageSection.closingParagraphs.length > 0
+          res.messageSection.closingParagraphs.length > 0
           ? res.messageSection.closingParagraphs
           : initialCmsFounderData.messageSection.closingParagraphs,
       signOff: {
@@ -382,22 +388,20 @@ export const FounderPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveLangTab('en')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeLangTab === 'en'
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeLangTab === 'en'
                     ? 'bg-[#F68E2D] text-white shadow-md'
                     : 'text-white/60 hover:text-white hover:bg-white/5'
-                }`}
+                  }`}
               >
                 English (EN)
               </button>
               <button
                 type="button"
                 onClick={() => setActiveLangTab('ar')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeLangTab === 'ar'
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeLangTab === 'ar'
                     ? 'bg-[#F68E2D] text-white shadow-md'
                     : 'text-white/60 hover:text-white hover:bg-white/5'
-                }`}
+                  }`}
               >
                 العربية (AR)
               </button>
@@ -641,68 +645,68 @@ export const FounderPage: React.FC = () => {
                           };
                         })
                       }
-                        placeholder={
-                          activeLangTab === 'ar'
-                            ? 'السيرة الذاتية للمؤسس (مختصرة)'
-                            : 'Founder biography (short)'
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                      />
+                      placeholder={
+                        activeLangTab === 'ar'
+                          ? 'السيرة الذاتية للمؤسس (مختصرة)'
+                          : 'Founder biography (short)'
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
+                    />
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-white/10">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider">
+                        Biography Bullet Points ({data.biographySection?.points?.length || 0}) —{' '}
+                        {activeLangTab === 'en' ? 'English' : 'Arabic'}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleAddBioPoint}
+                        className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Point
+                      </button>
                     </div>
 
-                    <div className="space-y-2.5 pt-2 border-t border-white/10">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider">
-                          Biography Bullet Points ({data.biographySection?.points?.length || 0}) —{' '}
-                          {activeLangTab === 'en' ? 'English' : 'Arabic'}
-                        </label>
-                        <button
-                          type="button"
-                          onClick={handleAddBioPoint}
-                          className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add Point
-                        </button>
+                    {(data.biographySection?.points || []).length === 0 ? (
+                      <div className="text-xs text-white/45 p-4 rounded-xl bg-black/25 border border-dashed border-white/10 text-center">
+                        No biography points added yet. Click &quot;Add Point&quot; above to add bullet points.
                       </div>
-
-                      {(data.biographySection?.points || []).length === 0 ? (
-                        <div className="text-xs text-white/45 p-4 rounded-xl bg-black/25 border border-dashed border-white/10 text-center">
-                          No biography points added yet. Click &quot;Add Point&quot; above to add bullet points.
-                        </div>
-                      ) : (
-                        <div className="space-y-2.5">
-                          {(data.biographySection?.points || []).map((pt, idx) => (
-                            <div
-                              key={pt.id || `bio-pt-${idx}`}
-                              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10"
+                    ) : (
+                      <div className="space-y-2.5">
+                        {(data.biographySection?.points || []).map((pt, idx) => (
+                          <div
+                            key={pt.id || `bio-pt-${idx}`}
+                            className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10"
+                          >
+                            <span className="w-6 h-6 rounded-md bg-[#F68E2D]/15 text-[#F68E2D] text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                              •
+                            </span>
+                            <input
+                              type="text"
+                              dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                              value={pt[activeLangTab] || ''}
+                              onChange={(e) => handleUpdateBioPoint(idx, e.target.value)}
+                              placeholder={
+                                activeLangTab === 'ar'
+                                  ? 'أدخل نقطة من السيرة الذاتية...'
+                                  : 'Enter biography point (e.g. Businessman and expert)...'
+                              }
+                              className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBioPoint(idx)}
+                              className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
+                              title="Remove point"
                             >
-                              <span className="w-6 h-6 rounded-md bg-[#F68E2D]/15 text-[#F68E2D] text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
-                                •
-                              </span>
-                              <input
-                                type="text"
-                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
-                                value={pt[activeLangTab] || ''}
-                                onChange={(e) => handleUpdateBioPoint(idx, e.target.value)}
-                                placeholder={
-                                  activeLangTab === 'ar'
-                                    ? 'أدخل نقطة من السيرة الذاتية...'
-                                    : 'Enter biography point (e.g. Businessman and expert)...'
-                                }
-                                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D]"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveBioPoint(idx)}
-                                className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
-                                title="Remove point"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -973,18 +977,37 @@ export const FounderPage: React.FC = () => {
                         <div className="md:col-span-5">
                           <label className="block text-[11px] font-semibold text-white/60 uppercase mb-1 flex items-center justify-between">
                             <span>Target Link URL</span>
-                            <span className="text-[10px] text-white/40 font-normal normal-case flex items-center gap-1">
-                              <Lock className="w-2.5 h-2.5 text-white/40" />
-                              Fixed Route
-                            </span>
+                            {isLocalhostMode ? (
+                              <span className="text-[10px] text-emerald-400/80 font-normal normal-case">
+                                .
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-white/40 font-normal normal-case flex items-center gap-1">
+                                <Lock className="w-2.5 h-2.5 text-white/40" />
+                                Fixed Route
+                              </span>
+                            )}
                           </label>
                           <input
                             type="text"
-                            readOnly
-                            disabled
+                            readOnly={!isLocalhostMode}
+                            disabled={!isLocalhostMode}
                             value={comp.linkUrl || ''}
-                            title="Target URL is fixed by system navigation and cannot be edited"
-                            className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/5 text-white/40 text-sm cursor-not-allowed select-none"
+                            onChange={(e) =>
+                              isLocalhostMode &&
+                              handleCompanyFieldChange(idx, 'linkUrl', e.target.value)
+                            }
+                            placeholder="/projects-innovator"
+                            title={
+                              isLocalhostMode
+                                ? 'Edit target link URL (enabled in localhost mode)'
+                                : 'Target URL is fixed by system navigation and cannot be edited'
+                            }
+                            className={
+                              isLocalhostMode
+                                ? 'w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500'
+                                : 'w-full px-3 py-2 rounded-lg bg-black/40 border border-white/5 text-white/40 text-sm cursor-not-allowed select-none'
+                            }
                           />
                         </div>
 
@@ -1407,18 +1430,16 @@ export const FounderPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewLang('en')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    previewLang === 'en' ? 'bg-[#F68E2D] text-white' : 'text-white/60 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${previewLang === 'en' ? 'bg-[#F68E2D] text-white' : 'text-white/60 hover:text-white'
+                    }`}
                 >
                   EN
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewLang('ar')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    previewLang === 'ar' ? 'bg-[#F68E2D] text-white' : 'text-white/60 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${previewLang === 'ar' ? 'bg-[#F68E2D] text-white' : 'text-white/60 hover:text-white'
+                    }`}
                 >
                   AR
                 </button>
@@ -1429,11 +1450,10 @@ export const FounderPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
-                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                    previewDevice === 'desktop'
+                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${previewDevice === 'desktop'
                       ? 'bg-purple-600 text-white'
                       : 'text-white/60 hover:text-white'
-                  }`}
+                    }`}
                   title="Desktop Preview"
                 >
                   <Monitor className="w-4 h-4" />
@@ -1441,11 +1461,10 @@ export const FounderPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
-                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                    previewDevice === 'mobile'
+                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${previewDevice === 'mobile'
                       ? 'bg-purple-600 text-white'
                       : 'text-white/60 hover:text-white'
-                  }`}
+                    }`}
                   title="Mobile Preview"
                 >
                   <Smartphone className="w-4 h-4" />
@@ -1465,11 +1484,10 @@ export const FounderPage: React.FC = () => {
           <div className="flex-1 bg-[#0a0b0d] overflow-y-auto rounded-b-2xl border-x border-b border-white/15 p-4 sm:p-10 flex justify-center">
             <div
               dir={previewLang === 'ar' ? 'rtl' : 'ltr'}
-              className={`w-full transition-all text-white font-sans space-y-10 ${
-                previewDevice === 'mobile'
+              className={`w-full transition-all text-white font-sans space-y-10 ${previewDevice === 'mobile'
                   ? 'max-w-md bg-[#0e1013] p-5 rounded-2xl border border-white/10'
                   : 'max-w-6xl'
-              }`}
+                }`}
             >
               {/* 1. TOP FOUNDER IDENTITY BANNER */}
               <div className="rounded-2xl bg-[#15171b] border border-white/10 p-5 sm:p-6 shadow-xl">
@@ -1512,9 +1530,8 @@ export const FounderPage: React.FC = () => {
 
               {/* 2. TWO-COLUMN MESSAGE + SHOWCASE LAYOUT */}
               <div
-                className={`grid gap-8 items-start ${
-                  previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'
-                }`}
+                className={`grid gap-8 items-start ${previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'
+                  }`}
               >
                 {/* Left Narrative Column (7 cols) */}
                 <div className={previewDevice === 'mobile' ? 'space-y-6' : 'lg:col-span-7 space-y-6'}>
