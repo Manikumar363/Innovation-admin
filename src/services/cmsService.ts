@@ -645,6 +645,7 @@ export interface CmsParentCompanyData {
   _id?: string;
   websiteName: BilingualText;
   logo: string;
+  image: string;
   shortDescription: BilingualText;
   isActive: boolean;
   updatedAt?: string;
@@ -657,6 +658,7 @@ export const initialCmsParentCompanyData: CmsParentCompanyData = {
     ar: 'مجموعة المبتكر',
   },
   logo: '',
+  image: '',
   shortDescription: {
     en: 'The parent holding company overseeing specialized divisions across medical supply, pharmaceuticals, and strategic infrastructure.',
     ar: 'الشركة الأم القابضة التي تشرف على الأقسام المتخصصة في الإمدادات الطبية والمستحضرات الصيدلانية والبنية التحتية الاستراتيجية.',
@@ -6180,6 +6182,7 @@ export const cmsService = {
     const merged: CmsParentCompanyData = {
       ...initialCmsParentCompanyData,
       ...payload,
+      image: typeof payload.image === 'string' ? payload.image : initialCmsParentCompanyData.image,
       websiteName: {
         ...initialCmsParentCompanyData.websiteName,
         ...(payload.websiteName || {}),

@@ -37,6 +37,7 @@ export const ParentCompanyPage: React.FC = () => {
       ...(res?.websiteName || {}),
     },
     logo: typeof res?.logo === 'string' ? res.logo : initialCmsParentCompanyData.logo,
+    image: typeof res?.image === 'string' ? res.image : initialCmsParentCompanyData.image,
     shortDescription: {
       ...initialCmsParentCompanyData.shortDescription,
       ...(res?.shortDescription || {}),
@@ -179,7 +180,7 @@ export const ParentCompanyPage: React.FC = () => {
             {/* Form Column */}
             <div className="lg:col-span-2 space-y-6">
               <Card className="bg-[#14112E] border-white/10 text-white shadow-xl">
-                <CardHeader className="border-b border-white/5 pb-4 flex flex-row items-center justify-between gap-4">
+                <CardHeader className="border-b border-white/5 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-2.5">
                     <Globe className="w-5 h-5 text-[#F68E2D]" />
                     <div>
@@ -239,6 +240,17 @@ export const ParentCompanyPage: React.FC = () => {
                       onChange={(url) => setData((prev) => ({ ...prev, logo: url }))}
                       folder="parent-company"
                       placeholder="https://... or upload logo image"
+                    />
+                  </div>
+
+                  {/* Image Upload */}
+                  <div>
+                    <ImageUploadField
+                      label="Parent Company Image"
+                      value={data.image}
+                      onChange={(url) => setData((prev) => ({ ...prev, image: url }))}
+                      folder="parent-company"
+                      placeholder="https://... or upload company image"
                     />
                   </div>
 
@@ -314,6 +326,16 @@ export const ParentCompanyPage: React.FC = () => {
                     <p className="text-xs text-white/70 leading-relaxed">
                       {data.shortDescription[activeLangTab] || 'No short description added yet.'}
                     </p>
+
+                    {data.image && (
+                      <div className="rounded-xl overflow-hidden border border-white/10 bg-black/30 h-36">
+                        <img
+                          src={data.image}
+                          alt={data.websiteName[activeLangTab] || 'Parent Company'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -378,6 +400,16 @@ export const ParentCompanyPage: React.FC = () => {
                 <p className="text-sm text-white/75 leading-relaxed max-w-md mx-auto">
                   {data.shortDescription[previewLang] || 'Short description will appear here.'}
                 </p>
+
+                {data.image && (
+                  <div className="rounded-xl overflow-hidden border border-white/10 bg-black/30 max-w-md mx-auto h-44">
+                    <img
+                      src={data.image}
+                      alt={data.websiteName[previewLang] || 'Parent Company'}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
