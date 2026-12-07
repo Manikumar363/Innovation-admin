@@ -25,11 +25,9 @@ import {
   SlidersHorizontal,
   Search,
   ArrowLeft,
-  Award,
   History,
   Target,
   Compass,
-  HeartHandshake,
   Save,
   Download,
   FileText,
@@ -60,15 +58,6 @@ import { ExcelBulkImportModal } from '../components/shop/ExcelBulkImportModal';
 import { ProductEditModal } from '../components/shop/ProductEditModal';
 import { downloadShopProductsExcelTemplate } from '../services/excelShopImportService';
 import {
-  LucideIconSelect,
-  LucideIcon,
-  CORE_VALUES_ICONS,
-  HISTORY_ICONS,
-  PURPOSE_ICONS,
-  OBJECTIVES_ICONS,
-  COMPANY_CARD_ICONS,
-} from '../components/ui/LucideIconSelect';
-import {
   cmsService,
   initialCmsHomeData,
   ALL_CMS_TABS,
@@ -79,19 +68,17 @@ import {
   initialCmsKeyFiguresData,
   type CmsTabConfig,
   type CmsAboutData,
+  type AboutPointItem,
+  type AboutValueItem,
   type AboutJourneyItem,
-  type AboutStatItem,
   type AboutLeaderItem,
   type AboutManagementDivision,
   type AboutManagementMember,
-  type AboutCoreValueItem,
-  type AboutHistoryItem,
-  type AboutObjectiveItem,
   initialCmsAboutData,
   initialCmsCompanyData,
   type CmsCompanyData,
-  type CompanyCard,
-  type CompanyPrincipleItem,
+  type CompanyGroupEntity,
+  type CompanyPointItem,
   type CmsServicesData,
   initialCmsServicesData,
   type CmsShopData,
@@ -462,6 +449,15 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         en: res?.corporateOfficeSection?.workingHoursValue?.en || initialCmsContactData.corporateOfficeSection.workingHoursValue.en,
         ar: res?.corporateOfficeSection?.workingHoursValue?.ar || initialCmsContactData.corporateOfficeSection.workingHoursValue.ar,
       },
+      workingHoursList:
+        Array.isArray(res?.corporateOfficeSection?.workingHoursList) && res.corporateOfficeSection.workingHoursList.length > 0
+          ? res.corporateOfficeSection.workingHoursList
+          : [
+              {
+                en: res?.corporateOfficeSection?.workingHoursValue?.en || initialCmsContactData.corporateOfficeSection.workingHoursValue.en,
+                ar: res?.corporateOfficeSection?.workingHoursValue?.ar || initialCmsContactData.corporateOfficeSection.workingHoursValue.ar,
+              },
+            ],
       workingHoursNotes: {
         en: res?.corporateOfficeSection?.workingHoursNotes?.en || initialCmsContactData.corporateOfficeSection.workingHoursNotes.en,
         ar: res?.corporateOfficeSection?.workingHoursNotes?.ar || initialCmsContactData.corporateOfficeSection.workingHoursNotes.ar,
@@ -624,32 +620,75 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     },
   });
 
-  const ensureCompanyDefaults = (res: CmsCompanyData): CmsCompanyData => ({
-    ...initialCmsCompanyData,
-    ...res,
-    headerSection: {
-      ...initialCmsCompanyData.headerSection,
-      ...(res?.headerSection || {}),
-    },
-    whoWeAreSection: {
-      ...initialCmsCompanyData.whoWeAreSection,
-      ...(res?.whoWeAreSection || {}),
-      cards: res?.whoWeAreSection?.cards && res.whoWeAreSection.cards.length > 0
-        ? res.whoWeAreSection.cards
-        : initialCmsCompanyData.whoWeAreSection.cards,
-    },
-    whatGuidesUsSection: {
-      ...initialCmsCompanyData.whatGuidesUsSection,
-      ...(res?.whatGuidesUsSection || {}),
-      principles: res?.whatGuidesUsSection?.principles && res.whatGuidesUsSection.principles.length > 0
-        ? res.whatGuidesUsSection.principles
-        : initialCmsCompanyData.whatGuidesUsSection.principles,
-      downloadBox: {
-        ...initialCmsCompanyData.whatGuidesUsSection.downloadBox,
-        ...(res?.whatGuidesUsSection?.downloadBox || {}),
+  const ensureCompanyDefaults = (res: CmsCompanyData): CmsCompanyData => {
+    const legacyDownloadBox = (res as unknown as { whatGuidesUsSection?: { downloadBox?: CmsCompanyData['downloadBox'] } })
+      ?.whatGuidesUsSection?.downloadBox;
+    return {
+      ...initialCmsCompanyData,
+      ...res,
+      headerSection: {
+        ...initialCmsCompanyData.headerSection,
+        ...(res?.headerSection || {}),
       },
-    },
-  });
+      groupStructureSection: {
+        ...initialCmsCompanyData.groupStructureSection,
+        ...(res?.groupStructureSection || {}),
+        title: {
+          ...initialCmsCompanyData.groupStructureSection.title,
+          ...(res?.groupStructureSection?.title || {}),
+        },
+        entities:
+          Array.isArray(res?.groupStructureSection?.entities) &&
+          res.groupStructureSection.entities.length > 0
+            ? res.groupStructureSection.entities
+            : initialCmsCompanyData.groupStructureSection.entities,
+      },
+      capabilitiesSection: {
+        ...initialCmsCompanyData.capabilitiesSection,
+        ...(res?.capabilitiesSection || {}),
+        title: {
+          ...initialCmsCompanyData.capabilitiesSection.title,
+          ...(res?.capabilitiesSection?.title || {}),
+        },
+        points:
+          Array.isArray(res?.capabilitiesSection?.points) &&
+          res.capabilitiesSection.points.length > 0
+            ? res.capabilitiesSection.points
+            : initialCmsCompanyData.capabilitiesSection.points,
+      },
+      achievementsSection: {
+        ...initialCmsCompanyData.achievementsSection,
+        ...(res?.achievementsSection || {}),
+        title: {
+          ...initialCmsCompanyData.achievementsSection.title,
+          ...(res?.achievementsSection?.title || {}),
+        },
+        points:
+          Array.isArray(res?.achievementsSection?.points) &&
+          res.achievementsSection.points.length > 0
+            ? res.achievementsSection.points
+            : initialCmsCompanyData.achievementsSection.points,
+      },
+      accreditationsSection: {
+        ...initialCmsCompanyData.accreditationsSection,
+        ...(res?.accreditationsSection || {}),
+        title: {
+          ...initialCmsCompanyData.accreditationsSection.title,
+          ...(res?.accreditationsSection?.title || {}),
+        },
+        points:
+          Array.isArray(res?.accreditationsSection?.points) &&
+          res.accreditationsSection.points.length > 0
+            ? res.accreditationsSection.points
+            : initialCmsCompanyData.accreditationsSection.points,
+      },
+      downloadBox: {
+        ...initialCmsCompanyData.downloadBox,
+        ...(legacyDownloadBox || {}),
+        ...(res?.downloadBox || {}),
+      },
+    };
+  };
   const [tabsConfig, setTabsConfig] = useState<CmsTabConfig[]>(ALL_CMS_TABS);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -681,25 +720,54 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
   }, []);
 
 
-  // Helper to safely ensure all 10 About Us sections have complete defaults
+  // Helper to safely ensure all About Us sections have complete defaults
   const ensureAboutDefaults = (res: CmsAboutData): CmsAboutData => ({
     ...initialCmsAboutData,
     ...res,
     headerSection: { ...initialCmsAboutData.headerSection, ...(res?.headerSection || {}) },
     heritageSection: { ...initialCmsAboutData.heritageSection, ...(res?.heritageSection || {}) },
+    visionSection: {
+      ...initialCmsAboutData.visionSection,
+      ...(res?.visionSection || {}),
+      title: {
+        ...initialCmsAboutData.visionSection.title,
+        ...(res?.visionSection?.title || {}),
+      },
+      points:
+        Array.isArray(res?.visionSection?.points) && res.visionSection.points.length > 0
+          ? res.visionSection.points
+          : initialCmsAboutData.visionSection.points,
+    },
+    missionSection: {
+      ...initialCmsAboutData.missionSection,
+      ...(res?.missionSection || {}),
+      title: {
+        ...initialCmsAboutData.missionSection.title,
+        ...(res?.missionSection?.title || {}),
+      },
+      points:
+        Array.isArray(res?.missionSection?.points) && res.missionSection.points.length > 0
+          ? res.missionSection.points
+          : initialCmsAboutData.missionSection.points,
+    },
+    valuesSection: {
+      ...initialCmsAboutData.valuesSection,
+      ...(res?.valuesSection || {}),
+      title: {
+        ...initialCmsAboutData.valuesSection.title,
+        ...(res?.valuesSection?.title || {}),
+      },
+      items:
+        Array.isArray(res?.valuesSection?.items) && res.valuesSection.items.length > 0
+          ? res.valuesSection.items
+          : initialCmsAboutData.valuesSection.items,
+    },
     journeySection: {
       ...initialCmsAboutData.journeySection,
       ...(res?.journeySection || {}),
       items: res?.journeySection?.items && res.journeySection.items.length > 0
         ? res.journeySection.items
         : initialCmsAboutData.journeySection.items,
-    },
-    impactSection: {
-      ...initialCmsAboutData.impactSection,
-      ...(res?.impactSection || {}),
-      stats: res?.impactSection?.stats && res.impactSection.stats.length > 0
-        ? res.impactSection.stats
-        : initialCmsAboutData.impactSection.stats,
     },
     leadershipSection: {
       ...initialCmsAboutData.leadershipSection,
@@ -715,37 +783,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
         ? res.managementSection.divisions
         : initialCmsAboutData.managementSection.divisions,
     },
-    coreValuesSection: {
-      ...initialCmsAboutData.coreValuesSection,
-      ...(res?.coreValuesSection || {}),
-      values: res?.coreValuesSection?.values && res.coreValuesSection.values.length > 0
-        ? res.coreValuesSection.values
-        : initialCmsAboutData.coreValuesSection.values,
-    },
-    historySection: {
-      ...initialCmsAboutData.historySection,
-      ...(res?.historySection || {}),
-      items: res?.historySection?.items && res.historySection.items.length > 0
-        ? res.historySection.items
-        : initialCmsAboutData.historySection.items,
-    },
-    purposeSection: {
-      ...initialCmsAboutData.purposeSection,
-      ...(res?.purposeSection || {}),
-      objectives: res?.purposeSection?.objectives && res.purposeSection.objectives.length > 0
-        ? res.purposeSection.objectives
-        : initialCmsAboutData.purposeSection.objectives,
-    },
     bannerSection: {
       ...initialCmsAboutData.bannerSection,
       ...(res?.bannerSection || {}),
     },
   });
-
-  // Helper to render icon component dynamically via Lucide library
-  const renderCustomIcon = (iconName: string, className = "w-5 h-5") => {
-    return <LucideIcon name={iconName} className={className} />;
-  };
 
   const ensureHomeDefaults = (res: CmsHomeData): CmsHomeData => ({
     ...initialCmsHomeData,
@@ -2248,6 +2290,84 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     }));
   };
 
+  const getWorkingHoursList = () => {
+    const list = contactData.corporateOfficeSection.workingHoursList;
+    if (Array.isArray(list) && list.length > 0) return list;
+    return [
+      contactData.corporateOfficeSection.workingHoursValue || { en: '', ar: '' },
+    ];
+  };
+
+  const handleAddWorkingHour = () => {
+    setContactData((prev) => {
+      const existing =
+        Array.isArray(prev.corporateOfficeSection.workingHoursList) &&
+        prev.corporateOfficeSection.workingHoursList.length > 0
+          ? [...prev.corporateOfficeSection.workingHoursList]
+          : [
+              prev.corporateOfficeSection.workingHoursValue || { en: '', ar: '' },
+            ];
+      existing.push({ en: '', ar: '' });
+      return {
+        ...prev,
+        corporateOfficeSection: {
+          ...prev.corporateOfficeSection,
+          workingHoursList: existing,
+        },
+      };
+    });
+  };
+
+  const handleWorkingHourChange = (idx: number, lang: 'en' | 'ar', val: string) => {
+    setContactData((prev) => {
+      const existing =
+        Array.isArray(prev.corporateOfficeSection.workingHoursList) &&
+        prev.corporateOfficeSection.workingHoursList.length > 0
+          ? [...prev.corporateOfficeSection.workingHoursList]
+          : [
+              {
+                ...(prev.corporateOfficeSection.workingHoursValue || { en: '', ar: '' }),
+              },
+            ];
+      existing[idx] = {
+        ...(existing[idx] || { en: '', ar: '' }),
+        [lang]: val,
+      };
+      return {
+        ...prev,
+        corporateOfficeSection: {
+          ...prev.corporateOfficeSection,
+          workingHoursList: existing,
+          workingHoursValue: existing[0] || prev.corporateOfficeSection.workingHoursValue,
+        },
+      };
+    });
+  };
+
+  const handleRemoveWorkingHour = (idx: number) => {
+    setContactData((prev) => {
+      const existing =
+        Array.isArray(prev.corporateOfficeSection.workingHoursList) &&
+        prev.corporateOfficeSection.workingHoursList.length > 0
+          ? [...prev.corporateOfficeSection.workingHoursList]
+          : [
+              {
+                ...(prev.corporateOfficeSection.workingHoursValue || { en: '', ar: '' }),
+              },
+            ];
+      if (existing.length <= 1) return prev;
+      const filtered = existing.filter((_, i) => i !== idx);
+      return {
+        ...prev,
+        corporateOfficeSection: {
+          ...prev.corporateOfficeSection,
+          workingHoursList: filtered,
+          workingHoursValue: filtered[0] || prev.corporateOfficeSection.workingHoursValue,
+        },
+      };
+    });
+  };
+
   // Contact Multiple Office Locations & Emails Handlers
   const handleAddContactLocation = () => {
     const newLoc: OfficeLocation = {
@@ -2403,105 +2523,108 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     }
   };
 
-  // Section 2: Who We Are Cards Handlers
-  const handleAddCompanyCard = () => {
-    const newCard: CompanyCard = {
-      id: `card-${Date.now()}`,
-      icon: 'Building2',
-      title: { en: '', ar: '' },
-      description: { en: '', ar: '' },
+  // Section 2: Group Structure Handlers
+  const handleAddGroupEntity = () => {
+    const newEntity: CompanyGroupEntity = {
+      id: `entity-${Date.now()}`,
+      entity: { en: '', ar: '' },
+      location: { en: '', ar: '' },
+      role: { en: '', ar: '' },
     };
     setCompanyData((prev) => ({
       ...prev,
-      whoWeAreSection: {
-        ...prev.whoWeAreSection,
-        cards: [...(prev.whoWeAreSection?.cards || []), newCard],
+      groupStructureSection: {
+        ...prev.groupStructureSection,
+        entities: [...(prev.groupStructureSection?.entities || []), newEntity],
       },
     }));
-    toast.success('New company pillar card added');
   };
 
-  const handleRemoveCompanyCard = (index: number) => {
+  const handleRemoveGroupEntity = (index: number) => {
     setCompanyData((prev) => ({
       ...prev,
-      whoWeAreSection: {
-        ...prev.whoWeAreSection,
-        cards: prev.whoWeAreSection.cards.filter((_, i) => i !== index),
+      groupStructureSection: {
+        ...prev.groupStructureSection,
+        entities: (prev.groupStructureSection?.entities || []).filter((_, i) => i !== index),
       },
     }));
   };
 
-  const handleCompanyCardChange = (
+  const handleGroupEntityChange = (
     index: number,
-    field: 'icon' | 'title' | 'description',
-    langOrVal: string,
-    val?: string
+    field: 'entity' | 'location' | 'role',
+    lang: 'en' | 'ar',
+    val: string
   ) => {
     setCompanyData((prev) => {
-      const list = [...(prev.whoWeAreSection?.cards || [])];
-      if (field === 'title' || field === 'description') {
-        list[index] = {
-          ...list[index],
-          [field]: {
-            ...list[index][field],
-            [langOrVal as 'en' | 'ar']: val || '',
-          },
-        };
-      } else {
-        list[index] = {
-          ...list[index],
-          [field]: langOrVal,
-        };
-      }
+      const list = [...(prev.groupStructureSection?.entities || [])];
+      const existing = list[index] || {
+        entity: { en: '', ar: '' },
+        location: { en: '', ar: '' },
+        role: { en: '', ar: '' },
+      };
+      list[index] = {
+        ...existing,
+        [field]: {
+          ...existing[field],
+          [lang]: val,
+        },
+      };
       return {
         ...prev,
-        whoWeAreSection: {
-          ...prev.whoWeAreSection,
-          cards: list,
+        groupStructureSection: {
+          ...prev.groupStructureSection,
+          entities: list,
         },
       };
     });
   };
 
-  // Section 3: Principles Handlers
-  const handleAddPrinciple = () => {
-    const newP: CompanyPrincipleItem = {
-      id: `p-${Date.now()}`,
+  // Sections 3, 4, 5: Shared Points Handlers (Capabilities, Achievements, Accreditations)
+  type CompanyPointSectionKey = 'capabilitiesSection' | 'achievementsSection' | 'accreditationsSection';
+
+  const handleAddCompanyPoint = (sectionKey: CompanyPointSectionKey) => {
+    const newPoint: CompanyPointItem = {
+      id: `${sectionKey}-${Date.now()}`,
       en: '',
       ar: '',
     };
     setCompanyData((prev) => ({
       ...prev,
-      whatGuidesUsSection: {
-        ...prev.whatGuidesUsSection,
-        principles: [...(prev.whatGuidesUsSection?.principles || []), newP],
+      [sectionKey]: {
+        ...prev[sectionKey],
+        points: [...(prev[sectionKey]?.points || []), newPoint],
       },
     }));
-    toast.success('New principle pill added');
   };
 
-  const handleRemovePrinciple = (index: number) => {
+  const handleRemoveCompanyPoint = (sectionKey: CompanyPointSectionKey, index: number) => {
     setCompanyData((prev) => ({
       ...prev,
-      whatGuidesUsSection: {
-        ...prev.whatGuidesUsSection,
-        principles: prev.whatGuidesUsSection.principles.filter((_, i) => i !== index),
+      [sectionKey]: {
+        ...prev[sectionKey],
+        points: (prev[sectionKey]?.points || []).filter((_, i) => i !== index),
       },
     }));
   };
 
-  const handlePrincipleChange = (index: number, lang: 'en' | 'ar', val: string) => {
+  const handleCompanyPointChange = (
+    sectionKey: CompanyPointSectionKey,
+    index: number,
+    lang: 'en' | 'ar',
+    val: string
+  ) => {
     setCompanyData((prev) => {
-      const list = [...(prev.whatGuidesUsSection?.principles || [])];
+      const list = [...(prev[sectionKey]?.points || [])];
       list[index] = {
-        ...list[index],
+        ...(list[index] || { en: '', ar: '' }),
         [lang]: val,
       };
       return {
         ...prev,
-        whatGuidesUsSection: {
-          ...prev.whatGuidesUsSection,
-          principles: list,
+        [sectionKey]: {
+          ...prev[sectionKey],
+          points: list,
         },
       };
     });
@@ -2581,60 +2704,137 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     });
   };
 
-  // About Section 4: Stat Boxes Management
-  const handleAddStatItem = () => {
-    const newStat: AboutStatItem = {
-      id: `stat-${Date.now()}`,
-      number: '100+',
-      description: { en: 'New Metric', ar: 'مقياس جديد' },
+  // About Section: Our Vision, Our Mission & Our Values Management
+  const handleAddVisionPoint = () => {
+    const newPoint: AboutPointItem = {
+      id: `vision-pt-${Date.now()}`,
+      en: '',
+      ar: '',
     };
     setAboutData((prev) => ({
       ...prev,
-      impactSection: {
-        ...prev.impactSection,
-        stats: [...prev.impactSection.stats, newStat],
+      visionSection: {
+        ...prev.visionSection,
+        points: [...(prev.visionSection?.points || []), newPoint],
       },
     }));
-    toast.success('New stat box added');
   };
 
-  const handleRemoveStatItem = (index: number) => {
+  const handleRemoveVisionPoint = (index: number) => {
     setAboutData((prev) => ({
       ...prev,
-      impactSection: {
-        ...prev.impactSection,
-        stats: prev.impactSection.stats.filter((_, i) => i !== index),
+      visionSection: {
+        ...prev.visionSection,
+        points: (prev.visionSection?.points || []).filter((_, i) => i !== index),
       },
     }));
   };
 
-  const handleStatItemChange = (
-    index: number,
-    field: 'number' | 'description',
-    langOrVal: string,
-    val?: string
-  ) => {
+  const handleVisionPointChange = (index: number, lang: 'en' | 'ar', val: string) => {
     setAboutData((prev) => {
-      const list = [...prev.impactSection.stats];
-      if (field === 'description') {
-        list[index] = {
-          ...list[index],
-          description: {
-            ...list[index].description,
-            [langOrVal as 'en' | 'ar']: val || '',
-          },
-        };
-      } else {
-        list[index] = {
-          ...list[index],
-          number: langOrVal,
-        };
-      }
+      const list = [...(prev.visionSection?.points || [])];
+      list[index] = {
+        ...(list[index] || { en: '', ar: '' }),
+        [lang]: val,
+      };
       return {
         ...prev,
-        impactSection: {
-          ...prev.impactSection,
-          stats: list,
+        visionSection: {
+          ...prev.visionSection,
+          points: list,
+        },
+      };
+    });
+  };
+
+  const handleAddMissionPoint = () => {
+    const newPoint: AboutPointItem = {
+      id: `mission-pt-${Date.now()}`,
+      en: '',
+      ar: '',
+    };
+    setAboutData((prev) => ({
+      ...prev,
+      missionSection: {
+        ...prev.missionSection,
+        points: [...(prev.missionSection?.points || []), newPoint],
+      },
+    }));
+  };
+
+  const handleRemoveMissionPoint = (index: number) => {
+    setAboutData((prev) => ({
+      ...prev,
+      missionSection: {
+        ...prev.missionSection,
+        points: (prev.missionSection?.points || []).filter((_, i) => i !== index),
+      },
+    }));
+  };
+
+  const handleMissionPointChange = (index: number, lang: 'en' | 'ar', val: string) => {
+    setAboutData((prev) => {
+      const list = [...(prev.missionSection?.points || [])];
+      list[index] = {
+        ...(list[index] || { en: '', ar: '' }),
+        [lang]: val,
+      };
+      return {
+        ...prev,
+        missionSection: {
+          ...prev.missionSection,
+          points: list,
+        },
+      };
+    });
+  };
+
+  const handleAddAboutValueItem = () => {
+    const newItem: AboutValueItem = {
+      id: `val-item-${Date.now()}`,
+      value: { en: '', ar: '' },
+      description: { en: '', ar: '' },
+    };
+    setAboutData((prev) => ({
+      ...prev,
+      valuesSection: {
+        ...prev.valuesSection,
+        items: [...(prev.valuesSection?.items || []), newItem],
+      },
+    }));
+  };
+
+  const handleRemoveAboutValueItem = (index: number) => {
+    setAboutData((prev) => ({
+      ...prev,
+      valuesSection: {
+        ...prev.valuesSection,
+        items: (prev.valuesSection?.items || []).filter((_, i) => i !== index),
+      },
+    }));
+  };
+
+  const handleAboutValueItemChange = (
+    index: number,
+    field: 'value' | 'description',
+    lang: 'en' | 'ar',
+    val: string
+  ) => {
+    setAboutData((prev) => {
+      const list = [...(prev.valuesSection?.items || [])];
+      const existing = list[index] || { value: { en: '', ar: '' }, description: { en: '', ar: '' } };
+      list[index] = {
+        ...existing,
+        [field]: {
+          ...existing[field],
+          [lang]: val,
+        },
+      };
+      return {
+        ...prev,
+        valuesSection: {
+          ...prev.valuesSection,
+          items: list,
         },
       };
     });
@@ -2841,190 +3041,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     });
   };
 
-  // Section 7: Core Values Handlers
-  const handleAddCoreValue = () => {
-    const nextNum = String((aboutData.coreValuesSection?.values?.length || 0) + 1).padStart(2, '0');
-    const newVal: AboutCoreValueItem = {
-      id: `val-${Date.now()}`,
-      number: nextNum,
-      icon: 'ShieldCheck',
-      title: { en: '', ar: '' },
-      description: { en: '', ar: '' },
-    };
-    setAboutData((prev) => ({
-      ...prev,
-      coreValuesSection: {
-        ...prev.coreValuesSection,
-        values: [...(prev.coreValuesSection?.values || []), newVal],
-      },
-    }));
-    toast.success('New core value added');
-  };
-
-  const handleRemoveCoreValue = (index: number) => {
-    setAboutData((prev) => ({
-      ...prev,
-      coreValuesSection: {
-        ...prev.coreValuesSection,
-        values: prev.coreValuesSection.values.filter((_, i) => i !== index),
-      },
-    }));
-  };
-
-  const handleCoreValueChange = (
-    index: number,
-    field: 'number' | 'icon' | 'title' | 'description',
-    langOrVal: string,
-    val?: string
-  ) => {
-    setAboutData((prev) => {
-      const list = [...(prev.coreValuesSection?.values || [])];
-      if (field === 'title' || field === 'description') {
-        list[index] = {
-          ...list[index],
-          [field]: {
-            ...list[index][field],
-            [langOrVal as 'en' | 'ar']: val || '',
-          },
-        };
-      } else {
-        list[index] = {
-          ...list[index],
-          [field]: langOrVal,
-        };
-      }
-      return {
-        ...prev,
-        coreValuesSection: {
-          ...prev.coreValuesSection,
-          values: list,
-        },
-      };
-    });
-  };
-
-  // Section 8: History & Ownership Handlers
-  const handleAddHistoryItem = () => {
-    const nextNum = String((aboutData.historySection?.items?.length || 0) + 1).padStart(2, '0');
-    const newItem: AboutHistoryItem = {
-      id: `hist-${Date.now()}`,
-      number: nextNum,
-      icon: 'History',
-      title: { en: '', ar: '' },
-      description: { en: '', ar: '' },
-    };
-    setAboutData((prev) => ({
-      ...prev,
-      historySection: {
-        ...prev.historySection,
-        items: [...(prev.historySection?.items || []), newItem],
-      },
-    }));
-    toast.success('New history card added');
-  };
-
-  const handleRemoveHistoryItem = (index: number) => {
-    setAboutData((prev) => ({
-      ...prev,
-      historySection: {
-        ...prev.historySection,
-        items: prev.historySection.items.filter((_, i) => i !== index),
-      },
-    }));
-  };
-
-  const handleHistoryItemChange = (
-    index: number,
-    field: 'number' | 'icon' | 'title' | 'description',
-    langOrVal: string,
-    val?: string
-  ) => {
-    setAboutData((prev) => {
-      const list = [...(prev.historySection?.items || [])];
-      if (field === 'title' || field === 'description') {
-        list[index] = {
-          ...list[index],
-          [field]: {
-            ...list[index][field],
-            [langOrVal as 'en' | 'ar']: val || '',
-          },
-        };
-      } else {
-        list[index] = {
-          ...list[index],
-          [field]: langOrVal,
-        };
-      }
-      return {
-        ...prev,
-        historySection: {
-          ...prev.historySection,
-          items: list,
-        },
-      };
-    });
-  };
-
-  // Section 9: Purpose Objectives Handlers
-  const handleAddObjective = () => {
-    const nextNum = String((aboutData.purposeSection?.objectives?.length || 0) + 1).padStart(2, '0');
-    const newObj: AboutObjectiveItem = {
-      id: `obj-${Date.now()}`,
-      number: nextNum,
-      icon: 'Target',
-      title: { en: '', ar: '' },
-    };
-    setAboutData((prev) => ({
-      ...prev,
-      purposeSection: {
-        ...prev.purposeSection,
-        objectives: [...(prev.purposeSection?.objectives || []), newObj],
-      },
-    }));
-    toast.success('New priority objective added');
-  };
-
-  const handleRemoveObjective = (index: number) => {
-    setAboutData((prev) => ({
-      ...prev,
-      purposeSection: {
-        ...prev.purposeSection,
-        objectives: prev.purposeSection.objectives.filter((_, i) => i !== index),
-      },
-    }));
-  };
-
-  const handleObjectiveChange = (
-    index: number,
-    field: 'number' | 'icon' | 'title',
-    langOrVal: string,
-    val?: string
-  ) => {
-    setAboutData((prev) => {
-      const list = [...(prev.purposeSection?.objectives || [])];
-      if (field === 'title') {
-        list[index] = {
-          ...list[index],
-          title: {
-            ...list[index].title,
-            [langOrVal as 'en' | 'ar']: val || '',
-          },
-        };
-      } else {
-        list[index] = {
-          ...list[index],
-          [field]: langOrVal,
-        };
-      }
-      return {
-        ...prev,
-        purposeSection: {
-          ...prev.purposeSection,
-          objectives: list,
-        },
-      };
-    });
-  };
+  // Section 5: Leadership Handlers (Our Vision / Mission / Values above Journey)
 
   const handleSaveOtherPageData = (tabId: string) => {
     try {
@@ -4015,6 +4032,22 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
+                            Our Vision, Our Mission &amp; Our Values
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Vision ({aboutData.visionSection?.points?.length || 0} points), Mission ({aboutData.missionSection?.points?.length || 0} points), Values ({aboutData.valuesSection?.items?.length || 0} items)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
                             Section 3: Evolving Through Opportunity (Journey)
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -4031,22 +4064,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section 4: Our Impact in Numbers
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            Active
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-white/50">
-                          Numerical metrics & statistics ({aboutData.impactSection.stats.length} key metric boxes)
-                        </p>
-                      </div>
-                    </div>
-                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-semibold text-white">
-                            Section 5: Our Leadership
+                            Our Leadership
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
@@ -4062,7 +4080,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section 6: Our Management Team
+                            Our Management Team
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
@@ -4078,55 +4096,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section 7: Our Core Values
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            Active
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-white/50">
-                          What We Stand For ({aboutData.coreValuesSection?.values?.length || 0} core value principles)
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-semibold text-white">
-                            Section 8: Our History & Ownership
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            Active
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-white/50">
-                          Background foundations & shareholding structure ({aboutData.historySection?.items?.length || 0} cards)
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-semibold text-white">
-                            Section 9: Our Purpose & Objectives
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            Active
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-white/50">
-                          Committed to Shared Progress & priority objectives ({aboutData.purposeSection?.objectives?.length || 0} priorities)
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-semibold text-white">
-                            Section 10: Let's Work Together Banner
+                            Let&apos;s Work Together Banner
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
@@ -4198,14 +4168,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section 2: Who We Are
+                            Section 2: Group Structure
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
                           </span>
                         </div>
                         <p className="text-[11px] text-white/50">
-                          Building Opportunities tagline, dual paragraphs & {companyData.whoWeAreSection.cards.length} corporate pillars
+                          Entity, location &amp; role rows ({companyData.groupStructureSection?.entities?.length || 0} entities)
                         </p>
                       </div>
                     </div>
@@ -4214,14 +4184,62 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-white">
-                            Section 3: What Guides Us
+                            Section 3: Our Capabilities
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Active
                           </span>
                         </div>
                         <p className="text-[11px] text-white/50">
-                          Principles Behind Our Work, {companyData.whatGuidesUsSection.principles.length} principle pills & PDF profile download box
+                          Core engineering, equipment &amp; supply chain points ({companyData.capabilitiesSection?.points?.length || 0} points)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Section 4: Selected Achievements
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Notable milestone projects ({companyData.achievementsSection?.points?.length || 0} points)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Section 5: Accreditations and Registrations
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Official classifications, ISO &amp; ministry registrations ({companyData.accreditationsSection?.points?.length || 0} points)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between hover:bg-white/[0.03] transition-colors">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-white">
+                            Section 6: Download Our Company Profile
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/50">
+                          Company profile PDF download card &amp; attachment
                         </p>
                       </div>
                     </div>
@@ -7834,6 +7852,365 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   </CardContent>
                 </Card>
 
+                {/* OUR VISION SECTION (SEPARATE SECTION ABOVE OUR JOURNEY) */}
+                <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
+                          V
+                        </span>
+                        <div>
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
+                            <Eye className="w-4 h-4 text-[#F68E2D]" />
+                            Our Vision
+                          </CardTitle>
+                          <p className="text-xs text-white/50">
+                            Vision title and bullet points ({aboutData.visionSection?.points?.length || 0} points)
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={handleAddVisionPoint}
+                        className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#F68E2D]/20 self-start sm:self-auto"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Point
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-6 space-y-5">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-2">
+                        Section Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                      </label>
+                      <input
+                        type="text"
+                        dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                        value={aboutData.visionSection?.title?.[activeLangTab] || ''}
+                        onChange={(e) =>
+                          setAboutData((prev) => ({
+                            ...prev,
+                            visionSection: {
+                              ...prev.visionSection,
+                              title: {
+                                ...(prev.visionSection?.title || { en: 'Our Vision', ar: 'رؤيتنا' }),
+                                [activeLangTab]: e.target.value,
+                              },
+                            },
+                          }))
+                        }
+                        placeholder={activeLangTab === 'ar' ? 'رؤيتنا' : 'Our Vision'}
+                        className={`w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] ${
+                          activeLangTab === 'ar' ? 'text-right' : ''
+                        }`}
+                      />
+                    </div>
+
+                    <div className="space-y-3 pt-2 border-t border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+                          Vision Points ({aboutData.visionSection?.points?.length || 0})
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleAddVisionPoint}
+                          className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Point
+                        </button>
+                      </div>
+
+                      {(aboutData.visionSection?.points || []).map((pt, idx) => (
+                        <div
+                          key={pt.id || `vision-pt-${idx}`}
+                          className="flex items-start gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10"
+                        >
+                          <span className="w-6 h-6 rounded-md bg-[#F68E2D]/15 text-[#F68E2D] text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                            {idx + 1}
+                          </span>
+                          <textarea
+                            rows={2}
+                            dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                            value={pt[activeLangTab] || ''}
+                            onChange={(e) => handleVisionPointChange(idx, activeLangTab, e.target.value)}
+                            placeholder={
+                              activeLangTab === 'ar'
+                                ? 'أدخل نقطة الرؤية...'
+                                : 'Enter vision statement point...'
+                            }
+                            className={`flex-1 min-w-0 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D] resize-none ${
+                              activeLangTab === 'ar' ? 'text-right' : ''
+                            }`}
+                          />
+                          {(aboutData.visionSection?.points?.length || 0) > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveVisionPoint(idx)}
+                              className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0 mt-1"
+                              title="Remove point"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* OUR MISSION SECTION (SEPARATE SECTION ABOVE OUR JOURNEY) */}
+                <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
+                          M
+                        </span>
+                        <div>
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
+                            <Target className="w-4 h-4 text-[#F68E2D]" />
+                            Our Mission
+                          </CardTitle>
+                          <p className="text-xs text-white/50">
+                            Mission title and bullet points ({aboutData.missionSection?.points?.length || 0} points)
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={handleAddMissionPoint}
+                        className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#F68E2D]/20 self-start sm:self-auto"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Point
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-6 space-y-5">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-2">
+                        Section Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                      </label>
+                      <input
+                        type="text"
+                        dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                        value={aboutData.missionSection?.title?.[activeLangTab] || ''}
+                        onChange={(e) =>
+                          setAboutData((prev) => ({
+                            ...prev,
+                            missionSection: {
+                              ...prev.missionSection,
+                              title: {
+                                ...(prev.missionSection?.title || { en: 'Our Mission', ar: 'رسالتنا' }),
+                                [activeLangTab]: e.target.value,
+                              },
+                            },
+                          }))
+                        }
+                        placeholder={activeLangTab === 'ar' ? 'رسالتنا' : 'Our Mission'}
+                        className={`w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] ${
+                          activeLangTab === 'ar' ? 'text-right' : ''
+                        }`}
+                      />
+                    </div>
+
+                    <div className="space-y-3 pt-2 border-t border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+                          Mission Points ({aboutData.missionSection?.points?.length || 0})
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleAddMissionPoint}
+                          className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Point
+                        </button>
+                      </div>
+
+                      {(aboutData.missionSection?.points || []).map((pt, idx) => (
+                        <div
+                          key={pt.id || `mission-pt-${idx}`}
+                          className="flex items-start gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10"
+                        >
+                          <span className="w-6 h-6 rounded-md bg-[#F68E2D]/15 text-[#F68E2D] text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                            {idx + 1}
+                          </span>
+                          <textarea
+                            rows={2}
+                            dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                            value={pt[activeLangTab] || ''}
+                            onChange={(e) => handleMissionPointChange(idx, activeLangTab, e.target.value)}
+                            placeholder={
+                              activeLangTab === 'ar'
+                                ? 'أدخل نقطة الرسالة...'
+                                : 'Enter mission statement point...'
+                            }
+                            className={`flex-1 min-w-0 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D] resize-none ${
+                              activeLangTab === 'ar' ? 'text-right' : ''
+                            }`}
+                          />
+                          {(aboutData.missionSection?.points?.length || 0) > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMissionPoint(idx)}
+                              className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0 mt-1"
+                              title="Remove point"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* OUR VALUES SECTION (SEPARATE SECTION ABOVE OUR JOURNEY) */}
+                <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
+                          ✦
+                        </span>
+                        <div>
+                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
+                            <Shield className="w-4 h-4 text-[#F68E2D]" />
+                            Our Values
+                          </CardTitle>
+                          <p className="text-xs text-white/50">
+                            Value name &amp; description pairs ({aboutData.valuesSection?.items?.length || 0} values)
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={handleAddAboutValueItem}
+                        className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#F68E2D]/20 self-start sm:self-auto"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Value
+                      </Button>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-6 space-y-5">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-2">
+                        Section Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                      </label>
+                      <input
+                        type="text"
+                        dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                        value={aboutData.valuesSection?.title?.[activeLangTab] || ''}
+                        onChange={(e) =>
+                          setAboutData((prev) => ({
+                            ...prev,
+                            valuesSection: {
+                              ...prev.valuesSection,
+                              title: {
+                                ...(prev.valuesSection?.title || { en: 'Our Values', ar: 'قيمنا' }),
+                                [activeLangTab]: e.target.value,
+                              },
+                            },
+                          }))
+                        }
+                        placeholder={activeLangTab === 'ar' ? 'قيمنا' : 'Our Values'}
+                        className={`w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] ${
+                          activeLangTab === 'ar' ? 'text-right' : ''
+                        }`}
+                      />
+                    </div>
+
+                    <div className="space-y-3 pt-2 border-t border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+                          Values List ({aboutData.valuesSection?.items?.length || 0})
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleAddAboutValueItem}
+                          className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Value
+                        </button>
+                      </div>
+
+                      <div className="space-y-3">
+                        {(aboutData.valuesSection?.items || []).map((valItem, idx) => (
+                          <div
+                            key={valItem.id || `val-item-${idx}`}
+                            className="p-4 rounded-xl bg-white/[0.03] border border-white/10 grid grid-cols-1 md:grid-cols-12 gap-3 items-start"
+                          >
+                            <div className="md:col-span-4 space-y-1">
+                              <label className="text-[11px] font-semibold text-white/70 block">
+                                Value ({activeLangTab === 'en' ? 'EN' : 'AR'})
+                              </label>
+                              <input
+                                type="text"
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={valItem.value?.[activeLangTab] || ''}
+                                onChange={(e) =>
+                                  handleAboutValueItemChange(idx, 'value', activeLangTab, e.target.value)
+                                }
+                                placeholder={activeLangTab === 'ar' ? 'مثال: النزاهة' : 'e.g. Integrity'}
+                                className={`w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D] ${
+                                  activeLangTab === 'ar' ? 'text-right' : ''
+                                }`}
+                              />
+                            </div>
+
+                            <div className="md:col-span-7 space-y-1">
+                              <label className="text-[11px] font-semibold text-white/70 block">
+                                Description ({activeLangTab === 'en' ? 'EN' : 'AR'})
+                              </label>
+                              <input
+                                type="text"
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={valItem.description?.[activeLangTab] || ''}
+                                onChange={(e) =>
+                                  handleAboutValueItemChange(
+                                    idx,
+                                    'description',
+                                    activeLangTab,
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={
+                                  activeLangTab === 'ar'
+                                    ? 'أدخل وصف القيمة...'
+                                    : 'e.g. We act honestly and transparently in every contract and relationship.'
+                                }
+                                className={`w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D] ${
+                                  activeLangTab === 'ar' ? 'text-right' : ''
+                                }`}
+                              />
+                            </div>
+
+                            <div className="md:col-span-1 flex md:justify-end pt-5">
+                              {(aboutData.valuesSection?.items?.length || 0) > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveAboutValueItem(idx)}
+                                  className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                  title="Remove value"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
                 {/* SECTION 3: EVOLVING THROUGH OPPORTUNITY (OUR JOURNEY) */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
                   <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
@@ -8082,192 +8459,6 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     </div>
                   </CardContent>
                 </Card>
-
-                {/* SECTION 4: OUR IMPACT IN NUMBERS (3 STAT BOXES) */}
-                <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-lg bg-[#F68E2D]/20 text-[#F68E2D] font-black text-sm flex items-center justify-center border border-[#F68E2D]/30">
-                          4
-                        </span>
-                        <div>
-                          <CardTitle className="text-base font-bold text-white flex flex-wrap items-center gap-2">
-                            <Award className="w-4 h-4 text-[#F68E2D]" />
-                            Section 4: Our Impact in Numbers (Stat Boxes)
-                          </CardTitle>
-                          <p className="text-xs text-white/50">
-                            Key quantitative indicators and milestone achievements ({aboutData.impactSection.stats.length} stat boxes)
-                          </p>
-                        </div>
-                      </div>
-
-                      <Button
-                        onClick={handleAddStatItem}
-                        className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#F68E2D]/20 self-start sm:self-auto"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add Stat Box
-                      </Button>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="p-6 space-y-6">
-                    {/* Tagline */}
-                    <div>
-                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-2">
-                        Section Tagline
-                      </label>
-                      <div className="w-full">
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.impactSection.tagline.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                impactSection: {
-                                  ...aboutData.impactSection,
-                                  tagline: { ...aboutData.impactSection.tagline, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. OUR ACHIEVEMENTS"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.impactSection.tagline.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                impactSection: {
-                                  ...aboutData.impactSection,
-                                  tagline: { ...aboutData.impactSection.tagline, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: إنجازاتنا"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Title */}
-                    <div>
-                      <label className="block text-xs font-semibold text-white/80 uppercase tracking-wider mb-2">
-                        Section Main Title
-                      </label>
-                      <div className="w-full">
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.impactSection.title.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                impactSection: {
-                                  ...aboutData.impactSection,
-                                  title: { ...aboutData.impactSection.title, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Our Impact in Numbers"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.impactSection.title.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                impactSection: {
-                                  ...aboutData.impactSection,
-                                  title: { ...aboutData.impactSection.title, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: أثرنا بالأرقام"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Stat Boxes List (Number, Description) */}
-                    <div className="pt-4 border-t border-white/10 space-y-4">
-                      <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                        Key Metric Stat Boxes ({aboutData.impactSection.stats.length})
-                      </h4>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {aboutData.impactSection.stats.map((stat, sIdx) => (
-                          <div
-                            key={stat.id || sIdx}
-                            className="p-5 rounded-2xl bg-white/5 hover:bg-white/[0.08] border border-white/10 space-y-4 relative transition-all group"
-                          >
-                            <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                              <span className="text-xs font-bold text-red-400">
-                                Stat Box #{sIdx + 1}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveStatItem(sIdx)}
-                                className="text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-                                title="Delete stat box"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            {/* Stat Number */}
-                            <div>
-                              <label className="text-[11px] text-white/60 block mb-1">Metric Number</label>
-                              <input
-                                type="text"
-                                value={stat.number}
-                                onChange={(e) => handleStatItemChange(sIdx, 'number', e.target.value)}
-                                placeholder="e.g. 20+, 500+, 140+"
-                                className="w-full px-3 py-2 text-sm font-black text-red-500 rounded-lg bg-black/40 border border-white/10 focus:outline-none focus:border-red-500"
-                              />
-                            </div>
-
-                            {/* Stat Description */}
-                            <div>
-                              <label className="text-[11px] text-white/60 block mb-1">
-                                Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                              </label>
-                              {activeLangTab === 'en' && (
-                                <input
-                                  type="text"
-                                  value={stat.description.en}
-                                  onChange={(e) => handleStatItemChange(sIdx, 'description', 'en', e.target.value)}
-                                  placeholder="e.g. Years of Excellence"
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                                />
-                              )}
-                              {activeLangTab === 'ar' && (
-                                <input
-                                  type="text"
-                                  dir="rtl"
-                                  value={stat.description.ar}
-                                  onChange={(e) => handleStatItemChange(sIdx, 'description', 'ar', e.target.value)}
-                                  placeholder="مثال: سنوات من التميز"
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                                />
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </CardContent>
 
                   {/* SECTION 5: OUR LEADERSHIP (IMAGE 6) */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
@@ -8858,870 +9049,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     </CardContent>
                   </Card>
 
-                  {/* SECTION 7: OUR CORE VALUES (IMAGE 8) */}
-                  <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
-                          7
-                        </div>
-                        <div>
-                          <CardTitle className="text-base font-bold text-white">
-                            Section 7: Our Core Values
-                          </CardTitle>
-                          <p className="text-xs text-white/50">
-                            What We Stand For - 6 core value cards with icons, numbers, and principles
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddCoreValue}
-                        size="sm"
-                        className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Core Value
-                      </Button>
-                    </CardHeader>
-
-                    <CardContent className="p-6 space-y-6">
-                      {/* Tagline */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Tagline ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.coreValuesSection.tagline.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  tagline: { ...aboutData.coreValuesSection.tagline, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. WHAT WE STAND FOR"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.coreValuesSection.tagline.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  tagline: { ...aboutData.coreValuesSection.tagline, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: ما نؤمن به وندافع عنه"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Main Title */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.coreValuesSection.title.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  title: { ...aboutData.coreValuesSection.title, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Our Core Values"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.coreValuesSection.title.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  title: { ...aboutData.coreValuesSection.title, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: قيمنا الجوهرية"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Description */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <textarea
-                            rows={3}
-                            value={aboutData.coreValuesSection.description.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  description: { ...aboutData.coreValuesSection.description, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. The principles that guide our decisions, shape our actions..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <textarea
-                            rows={3}
-                            dir="rtl"
-                            value={aboutData.coreValuesSection.description.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                coreValuesSection: {
-                                  ...aboutData.coreValuesSection,
-                                  description: { ...aboutData.coreValuesSection.description, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: المبادئ التي توجه قراراتنا وتشكل أفعالنا..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Core Values 3x2 Grid */}
-                      <div className="pt-4 border-t border-white/10 space-y-4">
-                        <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                          Core Value Cards ({aboutData.coreValuesSection.values.length})
-                        </h4>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {aboutData.coreValuesSection.values.map((val, vIdx) => (
-                            <div
-                              key={val.id || vIdx}
-                              className="p-5 rounded-2xl bg-white/5 hover:bg-white/[0.08] border border-white/10 space-y-4 relative transition-all"
-                            >
-                              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                                <span className="text-xs font-bold text-red-400">
-                                  Value #{vIdx + 1}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveCoreValue(vIdx)}
-                                  className="text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-                                  title="Delete value"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-3">
-                                {/* Number Badge */}
-                                <div>
-                                  <label className="text-[11px] text-white/60 block mb-1">Badge</label>
-                                  <input
-                                    type="text"
-                                    value={val.number}
-                                    onChange={(e) => handleCoreValueChange(vIdx, 'number', e.target.value)}
-                                    placeholder="01"
-                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-red-400 font-bold focus:outline-none focus:border-[#F68E2D]"
-                                  />
-                                </div>
-
-                                {/* Lucide Icon Dropdown */}
-                                <div>
-                                  <label className="text-[11px] text-white/60 block mb-1">Lucide Icon</label>
-                                  <LucideIconSelect
-                                    value={val.icon}
-                                    onChange={(newIcon) => handleCoreValueChange(vIdx, 'icon', newIcon)}
-                                    options={CORE_VALUES_ICONS}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Title */}
-                              <div>
-                                <label className="text-[11px] text-white/60 block mb-1">
-                                  Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                                </label>
-                                {activeLangTab === 'en' && (
-                                  <input
-                                    type="text"
-                                    value={val.title.en}
-                                    onChange={(e) => handleCoreValueChange(vIdx, 'title', 'en', e.target.value)}
-                                    placeholder="e.g. Relationships"
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                                  />
-                                )}
-                                {activeLangTab === 'ar' && (
-                                  <input
-                                    type="text"
-                                    dir="rtl"
-                                    value={val.title.ar}
-                                    onChange={(e) => handleCoreValueChange(vIdx, 'title', 'ar', e.target.value)}
-                                    placeholder="مثال: العلاقات"
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                                  />
-                                )}
-                              </div>
-
-                              {/* Description */}
-                              <div>
-                                <label className="text-[11px] text-white/60 block mb-1">
-                                  Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                                </label>
-                                {activeLangTab === 'en' && (
-                                  <textarea
-                                    rows={2}
-                                    value={val.description.en}
-                                    onChange={(e) => handleCoreValueChange(vIdx, 'description', 'en', e.target.value)}
-                                    placeholder="e.g. We build lasting relationships through trust..."
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none"
-                                  />
-                                )}
-                                {activeLangTab === 'ar' && (
-                                  <textarea
-                                    rows={2}
-                                    dir="rtl"
-                                    value={val.description.ar}
-                                    onChange={(e) => handleCoreValueChange(vIdx, 'description', 'ar', e.target.value)}
-                                    placeholder="مثال: نبني علاقات دائمة من خلال الثقة والشفافية..."
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* SECTION 8: OUR HISTORY & OWNERSHIP (IMAGE 9) */}
-                  <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
-                          8
-                        </div>
-                        <div>
-                          <CardTitle className="text-base font-bold text-white">
-                            Section 8: Our History & Ownership
-                          </CardTitle>
-                          <p className="text-xs text-white/50">
-                            Brief history, foundations, and shareholding structure cards
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddHistoryItem}
-                        size="sm"
-                        className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Card
-                      </Button>
-                    </CardHeader>
-
-                    <CardContent className="p-6 space-y-6">
-                      {/* Tagline */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Tagline ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.historySection.tagline.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  tagline: { ...aboutData.historySection.tagline, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. OUR BACKGROUND"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.historySection.tagline.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  tagline: { ...aboutData.historySection.tagline, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: خلفيتنا وتاريخنا"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Main Title */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.historySection.title.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  title: { ...aboutData.historySection.title, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Our History & Ownership"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.historySection.title.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  title: { ...aboutData.historySection.title, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: تاريخنا وهيكلية الملكية"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Description */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <textarea
-                            rows={3}
-                            value={aboutData.historySection.description.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  description: { ...aboutData.historySection.description, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Discover the foundations of our business, the expertise behind our journey..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <textarea
-                            rows={3}
-                            dir="rtl"
-                            value={aboutData.historySection.description.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                historySection: {
-                                  ...aboutData.historySection,
-                                  description: { ...aboutData.historySection.description, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: اكتشف أسس أعمالنا، والخبرة الكامنة وراء مسيرتنا..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* History Items List */}
-                      <div className="pt-4 border-t border-white/10 space-y-4">
-                        <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                          History & Ownership Cards ({aboutData.historySection.items.length})
-                        </h4>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {aboutData.historySection.items.map((item, hIdx) => (
-                            <div
-                              key={item.id || hIdx}
-                              className="p-6 rounded-2xl bg-white/5 hover:bg-white/[0.08] border border-white/10 space-y-4 relative transition-all"
-                            >
-                              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                                <span className="text-xs font-bold text-red-400">
-                                  Card #{hIdx + 1}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveHistoryItem(hIdx)}
-                                  className="text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-                                  title="Delete card"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-3">
-                                {/* Number Badge */}
-                                <div>
-                                  <label className="text-[11px] text-white/60 block mb-1">Badge</label>
-                                  <input
-                                    type="text"
-                                    value={item.number}
-                                    onChange={(e) => handleHistoryItemChange(hIdx, 'number', e.target.value)}
-                                    placeholder="01"
-                                    className="w-full px-3 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-red-400 font-bold focus:outline-none focus:border-[#F68E2D]"
-                                  />
-                                </div>
-
-                                {/* Lucide Icon Dropdown */}
-                                <div>
-                                  <label className="text-[11px] text-white/60 block mb-1">Lucide Icon</label>
-                                  <LucideIconSelect
-                                    value={item.icon}
-                                    onChange={(newIcon) => handleHistoryItemChange(hIdx, 'icon', newIcon)}
-                                    options={HISTORY_ICONS}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Title */}
-                              <div>
-                                <label className="text-[11px] text-white/60 block mb-1">
-                                  Card Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                                </label>
-                                {activeLangTab === 'en' && (
-                                  <input
-                                    type="text"
-                                    value={item.title.en}
-                                    onChange={(e) => handleHistoryItemChange(hIdx, 'title', 'en', e.target.value)}
-                                    placeholder="e.g. Brief History"
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                                  />
-                                )}
-                                {activeLangTab === 'ar' && (
-                                  <input
-                                    type="text"
-                                    dir="rtl"
-                                    value={item.title.ar}
-                                    onChange={(e) => handleHistoryItemChange(hIdx, 'title', 'ar', e.target.value)}
-                                    placeholder="مثال: نبذة تاريخية"
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                                  />
-                                )}
-                              </div>
-
-                              {/* Description */}
-                              <div>
-                                <label className="text-[11px] text-white/60 block mb-1">
-                                  Content Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                                </label>
-                                {activeLangTab === 'en' && (
-                                  <textarea
-                                    rows={4}
-                                    value={item.description.en}
-                                    onChange={(e) => handleHistoryItemChange(hIdx, 'description', 'en', e.target.value)}
-                                    placeholder="e.g. Salama was established in 2020..."
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none"
-                                  />
-                                )}
-                                {activeLangTab === 'ar' && (
-                                  <textarea
-                                    rows={4}
-                                    dir="rtl"
-                                    value={item.description.ar}
-                                    onChange={(e) => handleHistoryItemChange(hIdx, 'description', 'ar', e.target.value)}
-                                    placeholder="مثال: تأسست سالاما عام 2020، ومقرها الرئيسي في بغداد..."
-                                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* SECTION 9: OUR PURPOSE & OBJECTIVES (IMAGE 10) */}
-                  <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                    <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-bold text-white text-xs">
-                          9
-                        </div>
-                        <div>
-                          <CardTitle className="text-base font-bold text-white">
-                            Section 9: Our Purpose & Objectives
-                          </CardTitle>
-                          <p className="text-xs text-white/50">
-                            Clear objectives, shared progress commitment highlight, and priority pillars
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddObjective}
-                        size="sm"
-                        className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Objective
-                      </Button>
-                    </CardHeader>
-
-                    <CardContent className="p-6 space-y-6">
-                      {/* Tagline */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Tagline ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.purposeSection.tagline.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  tagline: { ...aboutData.purposeSection.tagline, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. OUR PURPOSE"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.purposeSection.tagline.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  tagline: { ...aboutData.purposeSection.tagline, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: هدفنا ورؤيتنا"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Main Title */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.purposeSection.title.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  title: { ...aboutData.purposeSection.title, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Driving Progress Through Clear Objectives"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.purposeSection.title.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  title: { ...aboutData.purposeSection.title, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: دفع عجلة التقدم عبر أهداف واضحة"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Description */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <textarea
-                            rows={3}
-                            value={aboutData.purposeSection.description.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  description: { ...aboutData.purposeSection.description, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. We partner with like-minded organizations to promote sustainability..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <textarea
-                            rows={3}
-                            dir="rtl"
-                            value={aboutData.purposeSection.description.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                purposeSection: {
-                                  ...aboutData.purposeSection,
-                                  description: { ...aboutData.purposeSection.description, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: نتعاون مع المنظمات ذات التوجه المشترك لتعزيز الاستدامة..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                          />
-                        )}
-                      </div>
-
-                      {/* Left Highlight Card Settings */}
-                      <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-4">
-                        <div className="flex items-center gap-2">
-                          <HeartHandshake className="w-4 h-4 text-red-500" />
-                          <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                            Highlight Box (Committed to Shared Progress)
-                          </h4>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <div className="md:col-span-2">
-                            <label className="text-[11px] text-white/60 block mb-1">
-                              Highlight Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                            </label>
-                            {activeLangTab === 'en' && (
-                              <input
-                                type="text"
-                                value={aboutData.purposeSection.highlightTitle.en}
-                                onChange={(e) =>
-                                  setAboutData({
-                                    ...aboutData,
-                                    purposeSection: {
-                                      ...aboutData.purposeSection,
-                                      highlightTitle: { ...aboutData.purposeSection.highlightTitle, en: e.target.value },
-                                    },
-                                  })
-                                }
-                                placeholder="e.g. Committed to Shared Progress"
-                                className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                              />
-                            )}
-                            {activeLangTab === 'ar' && (
-                              <input
-                                type="text"
-                                dir="rtl"
-                                value={aboutData.purposeSection.highlightTitle.ar}
-                                onChange={(e) =>
-                                  setAboutData({
-                                    ...aboutData,
-                                    purposeSection: {
-                                      ...aboutData.purposeSection,
-                                      highlightTitle: { ...aboutData.purposeSection.highlightTitle, ar: e.target.value },
-                                    },
-                                  })
-                                }
-                                placeholder="مثال: ملتزمون بالتقدم المشترك"
-                                className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                              />
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="text-[11px] text-white/60 block mb-1">Lucide Icon</label>
-                            <LucideIconSelect
-                              value={aboutData.purposeSection.highlightIcon}
-                              onChange={(newIcon) =>
-                                setAboutData({
-                                  ...aboutData,
-                                  purposeSection: {
-                                    ...aboutData.purposeSection,
-                                    highlightIcon: newIcon,
-                                  },
-                                })
-                              }
-                              options={PURPOSE_ICONS}
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="text-[11px] text-white/60 block mb-1">
-                            Highlight Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                          </label>
-                          {activeLangTab === 'en' && (
-                            <textarea
-                              rows={2}
-                              value={aboutData.purposeSection.highlightDescription.en}
-                              onChange={(e) =>
-                                setAboutData({
-                                  ...aboutData,
-                                  purposeSection: {
-                                    ...aboutData.purposeSection,
-                                    highlightDescription: { ...aboutData.purposeSection.highlightDescription, en: e.target.value },
-                                  },
-                                })
-                              }
-                              placeholder="e.g. We believe meaningful results come from responsible management..."
-                              className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none"
-                            />
-                          )}
-                          {activeLangTab === 'ar' && (
-                            <textarea
-                              rows={2}
-                              dir="rtl"
-                              value={aboutData.purposeSection.highlightDescription.ar}
-                              onChange={(e) =>
-                                setAboutData({
-                                  ...aboutData,
-                                  purposeSection: {
-                                    ...aboutData.purposeSection,
-                                    highlightDescription: { ...aboutData.purposeSection.highlightDescription, ar: e.target.value },
-                                  },
-                                })
-                              }
-                              placeholder="مثال: نؤمن بأن النتائج ذات المغزى تأتي من الإدارة المسؤولة..."
-                              className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                            />
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right Priorities & Objectives List */}
-                      <div className="pt-4 border-t border-white/10 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                            Priority Objectives ({aboutData.purposeSection.objectives.length})
-                          </h4>
-                        </div>
-
-                        <div className="space-y-3">
-                          {aboutData.purposeSection.objectives.map((obj, oIdx) => (
-                            <div
-                              key={obj.id || oIdx}
-                              className="p-4 rounded-xl bg-white/5 hover:bg-white/[0.08] border border-white/10 flex flex-col md:flex-row items-center gap-4 transition-all"
-                            >
-                              <div className="w-16">
-                                <label className="text-[10px] text-white/50 block mb-0.5">Badge</label>
-                                <input
-                                  type="text"
-                                  value={obj.number}
-                                  onChange={(e) => handleObjectiveChange(oIdx, 'number', e.target.value)}
-                                  placeholder="01"
-                                  className="w-full px-2 py-1.5 text-xs rounded bg-black/30 border border-white/10 text-red-400 font-bold focus:outline-none"
-                                />
-                              </div>
-
-                              <div className="w-48">
-                                <label className="text-[10px] text-white/50 block mb-0.5">Lucide Icon</label>
-                                <LucideIconSelect
-                                  value={obj.icon}
-                                  onChange={(newIcon) => handleObjectiveChange(oIdx, 'icon', newIcon)}
-                                  options={OBJECTIVES_ICONS}
-                                />
-                              </div>
-
-                              <div className="flex-1 w-full">
-                                <label className="text-[10px] text-white/50 block mb-0.5">
-                                  Objective Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                                </label>
-                                {activeLangTab === 'en' && (
-                                  <input
-                                    type="text"
-                                    value={obj.title.en}
-                                    onChange={(e) => handleObjectiveChange(oIdx, 'title', 'en', e.target.value)}
-                                    placeholder="e.g. Effective Project Management"
-                                    className="w-full px-3 py-1.5 text-xs rounded bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                                  />
-                                )}
-                                {activeLangTab === 'ar' && (
-                                  <input
-                                    type="text"
-                                    dir="rtl"
-                                    value={obj.title.ar}
-                                    onChange={(e) => handleObjectiveChange(oIdx, 'title', 'ar', e.target.value)}
-                                    placeholder="مثال: الإدارة الفعالة للمشاريع"
-                                    className="w-full px-3 py-1.5 text-xs rounded bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                                  />
-                                )}
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveObjective(oIdx)}
-                                className="text-white/40 hover:text-red-400 p-2 rounded-lg hover:bg-white/10 transition-colors cursor-pointer shrink-0 mt-3 md:mt-0"
-                                title="Delete objective"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* SECTION 10: CALL-TO-ACTION BANNER (IMAGE 4) */}
+                  {/* CALL-TO-ACTION BANNER */}
                   <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
                     <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -10013,8 +9341,6 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
                     </CardContent>
                   </Card>
-
-                </Card>
               </div>
             )}
 
@@ -10126,7 +9452,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   </CardContent>
                 </Card>
 
-                {/* SECTION 2: WHO WE ARE (IMAGE 2) */}
+                {/* SECTION 2: GROUP STRUCTURE */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
                   <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -10135,503 +9461,291 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                       </div>
                       <div>
                         <CardTitle className="text-base font-bold text-white">
-                          Section 2: Who We Are
+                          Section 2: Group Structure
                         </CardTitle>
                         <p className="text-xs text-white/50">
-                          Tagline, headline, dual narrative paragraphs, and 4 corporate pillar cards
+                          Entity, Location, and Role across group subsidiaries ({companyData.groupStructureSection?.entities?.length || 0} entities)
                         </p>
                       </div>
                     </div>
                     <Button
                       type="button"
-                      onClick={handleAddCompanyCard}
+                      onClick={handleAddGroupEntity}
                       size="sm"
-                      className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                      className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 self-start sm:self-auto"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Add Card
+                      Add Entity
                     </Button>
                   </CardHeader>
 
-                  <CardContent className="p-6 space-y-6">
-                    {/* Tagline */}
+                  <CardContent className="p-6 space-y-5">
                     <div>
                       <label className="text-xs font-medium text-white/80 block mb-1">
-                        Tagline ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                        Section Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
                       </label>
-                      {activeLangTab === 'en' && (
-                        <input
-                          type="text"
-                          value={companyData.whoWeAreSection.tagline.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                tagline: { ...companyData.whoWeAreSection.tagline, en: e.target.value },
+                      <input
+                        type="text"
+                        dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                        value={companyData.groupStructureSection?.title?.[activeLangTab] || ''}
+                        onChange={(e) =>
+                          setCompanyData((prev) => ({
+                            ...prev,
+                            groupStructureSection: {
+                              ...prev.groupStructureSection,
+                              title: {
+                                ...(prev.groupStructureSection?.title || { en: 'Group Structure', ar: 'هيكل المجموعة' }),
+                                [activeLangTab]: e.target.value,
                               },
-                            })
-                          }
-                          placeholder="e.g. WHO WE ARE"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <input
-                          type="text"
-                          dir="rtl"
-                          value={companyData.whoWeAreSection.tagline.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                tagline: { ...companyData.whoWeAreSection.tagline, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: من نحن"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                        />
-                      )}
+                            },
+                          }))
+                        }
+                        placeholder={activeLangTab === 'ar' ? 'هيكل المجموعة' : 'Group Structure'}
+                        className={`w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] ${
+                          activeLangTab === 'ar' ? 'text-right' : ''
+                        }`}
+                      />
                     </div>
 
-                    {/* Main Title */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <input
-                          type="text"
-                          value={companyData.whoWeAreSection.title.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                title: { ...companyData.whoWeAreSection.title, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. Building Opportunities Through Innovation and Collaboration"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <input
-                          type="text"
-                          dir="rtl"
-                          value={companyData.whoWeAreSection.title.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                title: { ...companyData.whoWeAreSection.title, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: بناء الفرص من خلال الابتكار والتعاون"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Paragraph 1 */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Narrative Paragraph 1 ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <textarea
-                          rows={3}
-                          value={companyData.whoWeAreSection.description1.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                description1: { ...companyData.whoWeAreSection.description1, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. Mobtaker Group is a diversified business organization..."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <textarea
-                          rows={3}
-                          dir="rtl"
-                          value={companyData.whoWeAreSection.description1.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                description1: { ...companyData.whoWeAreSection.description1, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: مجموعة مبتكر هي مؤسسة أعمال متنوعة تركز على تحديد الفرص..."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Paragraph 2 */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Narrative Paragraph 2 ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <textarea
-                          rows={3}
-                          value={companyData.whoWeAreSection.description2.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                description2: { ...companyData.whoWeAreSection.description2, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. We aim to connect ideas, expertise, and resources..."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <textarea
-                          rows={3}
-                          dir="rtl"
-                          value={companyData.whoWeAreSection.description2.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whoWeAreSection: {
-                                ...companyData.whoWeAreSection,
-                                description2: { ...companyData.whoWeAreSection.description2, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: نهدف إلى ربط الأفكار والخبرات والموارد لمساعدة الشركات في استكشاف إمكانيات جديدة..."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Repeating Cards List */}
-                    <div className="pt-4 border-t border-white/10 space-y-4">
-                      <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                        Corporate Pillar Cards ({companyData.whoWeAreSection.cards.length})
-                      </h4>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {companyData.whoWeAreSection.cards.map((card, cIdx) => (
-                          <div
-                            key={card.id || cIdx}
-                            className="p-5 rounded-2xl bg-white/5 hover:bg-white/[0.08] border border-white/10 space-y-4 relative transition-all"
-                          >
-                            <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                              <span className="text-xs font-bold text-sky-400">
-                                Card #{cIdx + 1}
-                              </span>
+                    <div className="space-y-3 pt-2 border-t border-white/10">
+                      {(companyData.groupStructureSection?.entities || []).map((item, idx) => (
+                        <div
+                          key={item.id || `entity-${idx}`}
+                          className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3"
+                        >
+                          <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                            <span className="text-xs font-bold text-sky-400">
+                              Entity #{idx + 1}
+                            </span>
+                            {(companyData.groupStructureSection?.entities?.length || 0) > 1 && (
                               <button
                                 type="button"
-                                onClick={() => handleRemoveCompanyCard(cIdx)}
-                                className="text-white/40 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-                                title="Delete card"
+                                onClick={() => handleRemoveGroupEntity(idx)}
+                                className="text-white/40 hover:text-red-400 p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                                title="Remove entity"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
-                            </div>
+                            )}
+                          </div>
 
-                            {/* Lucide Icon Dropdown */}
-                            <div>
-                              <label className="text-[11px] text-white/60 block mb-1">Lucide Icon</label>
-                              <LucideIconSelect
-                                value={card.icon}
-                                onChange={(newIcon) => handleCompanyCardChange(cIdx, 'icon', newIcon)}
-                                options={COMPANY_CARD_ICONS}
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                            <div className="md:col-span-4 space-y-1">
+                              <label className="text-[11px] text-white/60 block">
+                                Entity ({activeLangTab === 'en' ? 'EN' : 'AR'})
+                              </label>
+                              <input
+                                type="text"
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={item.entity?.[activeLangTab] || ''}
+                                onChange={(e) => handleGroupEntityChange(idx, 'entity', activeLangTab, e.target.value)}
+                                placeholder={activeLangTab === 'ar' ? 'اسم الشركة / الكيان' : 'e.g. Projects Innovator Company'}
+                                className={`w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] ${
+                                  activeLangTab === 'ar' ? 'text-right' : ''
+                                }`}
                               />
                             </div>
 
-                            {/* Title */}
-                            <div>
-                              <label className="text-[11px] text-white/60 block mb-1">
-                                Card Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                            <div className="md:col-span-3 space-y-1">
+                              <label className="text-[11px] text-white/60 block">
+                                Location ({activeLangTab === 'en' ? 'EN' : 'AR'})
                               </label>
-                              {activeLangTab === 'en' && (
-                                <input
-                                  type="text"
-                                  value={card.title.en}
-                                  onChange={(e) => handleCompanyCardChange(cIdx, 'title', 'en', e.target.value)}
-                                  placeholder="e.g. Our Overview"
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                                />
-                              )}
-                              {activeLangTab === 'ar' && (
-                                <input
-                                  type="text"
-                                  dir="rtl"
-                                  value={card.title.ar}
-                                  onChange={(e) => handleCompanyCardChange(cIdx, 'title', 'ar', e.target.value)}
-                                  placeholder="مثال: نظرة عامة"
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                                />
-                              )}
+                              <input
+                                type="text"
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={item.location?.[activeLangTab] || ''}
+                                onChange={(e) => handleGroupEntityChange(idx, 'location', activeLangTab, e.target.value)}
+                                placeholder={activeLangTab === 'ar' ? 'الموقع' : 'e.g. Baghdad, Iraq'}
+                                className={`w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] ${
+                                  activeLangTab === 'ar' ? 'text-right' : ''
+                                }`}
+                              />
                             </div>
 
-                            {/* Description */}
-                            <div>
-                              <label className="text-[11px] text-white/60 block mb-1">
-                                Card Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                            <div className="md:col-span-5 space-y-1">
+                              <label className="text-[11px] text-white/60 block">
+                                Role ({activeLangTab === 'en' ? 'EN' : 'AR'})
                               </label>
-                              {activeLangTab === 'en' && (
-                                <textarea
-                                  rows={3}
-                                  value={card.description.en}
-                                  onChange={(e) => handleCompanyCardChange(cIdx, 'description', 'en', e.target.value)}
-                                  placeholder="e.g. We bring together business insight..."
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none"
-                                />
-                              )}
-                              {activeLangTab === 'ar' && (
-                                <textarea
-                                  rows={3}
-                                  dir="rtl"
-                                  value={card.description.ar}
-                                  onChange={(e) => handleCompanyCardChange(cIdx, 'description', 'ar', e.target.value)}
-                                  placeholder="مثال: نجمع بين الرؤية التجارية والتعاون والحلول العملية..."
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                                />
-                              )}
+                              <textarea
+                                rows={2}
+                                dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                value={item.role?.[activeLangTab] || ''}
+                                onChange={(e) => handleGroupEntityChange(idx, 'role', activeLangTab, e.target.value)}
+                                placeholder={activeLangTab === 'ar' ? 'الدور والمهام' : 'Describe entity role and operations...'}
+                                className={`w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none ${
+                                  activeLangTab === 'ar' ? 'text-right' : ''
+                                }`}
+                              />
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* SECTION 3: WHAT GUIDES US (IMAGE 3) */}
+                {/* SECTIONS 3, 4, 5: OUR CAPABILITIES, SELECTED ACHIEVEMENTS, ACCREDITATIONS & REGISTRATIONS */}
+                {(
+                  [
+                    {
+                      num: 3,
+                      key: 'capabilitiesSection' as const,
+                      label: 'Our Capabilities',
+                      subtitle: 'Engineering, equipment, supply chain & partner capabilities',
+                      defaultAr: 'قدراتنا وإمكانياتنا',
+                      placeholderEn: 'Enter capability point...',
+                      placeholderAr: 'أدخل نقطة القدرات...',
+                    },
+                    {
+                      num: 4,
+                      key: 'achievementsSection' as const,
+                      label: 'Selected Achievements',
+                      subtitle: 'Key project milestones & flagship deliveries',
+                      defaultAr: 'أبرز الإنجازات',
+                      placeholderEn: 'Enter achievement point...',
+                      placeholderAr: 'أدخل نقطة الإنجاز...',
+                    },
+                    {
+                      num: 5,
+                      key: 'accreditationsSection' as const,
+                      label: 'Accreditations and Registrations',
+                      subtitle: 'Government classifications, licenses & quality certifications',
+                      defaultAr: 'الاعتمادات والتسجيلات',
+                      placeholderEn: 'Enter accreditation or registration point...',
+                      placeholderAr: 'أدخل نقطة الاعتماد أو التسجيل...',
+                    },
+                  ] as const
+                ).map((cfg) => {
+                  const sectionObj = companyData[cfg.key];
+                  const points = sectionObj?.points || [];
+                  return (
+                    <Card key={cfg.key} className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
+                      <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-700 flex items-center justify-center font-bold text-white text-xs">
+                            {cfg.num}
+                          </div>
+                          <div>
+                            <CardTitle className="text-base font-bold text-white">
+                              Section {cfg.num}: {cfg.label}
+                            </CardTitle>
+                            <p className="text-xs text-white/50">
+                              {cfg.subtitle} ({points.length} points)
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={() => handleAddCompanyPoint(cfg.key)}
+                          size="sm"
+                          className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 self-start sm:self-auto"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Point
+                        </Button>
+                      </CardHeader>
+
+                      <CardContent className="p-6 space-y-5">
+                        <div>
+                          <label className="text-xs font-medium text-white/80 block mb-1">
+                            Section Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                          </label>
+                          <input
+                            type="text"
+                            dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                            value={sectionObj?.title?.[activeLangTab] || ''}
+                            onChange={(e) =>
+                              setCompanyData((prev) => ({
+                                ...prev,
+                                [cfg.key]: {
+                                  ...prev[cfg.key],
+                                  title: {
+                                    ...(prev[cfg.key]?.title || { en: cfg.label, ar: cfg.defaultAr }),
+                                    [activeLangTab]: e.target.value,
+                                  },
+                                },
+                              }))
+                            }
+                            placeholder={activeLangTab === 'ar' ? cfg.defaultAr : cfg.label}
+                            className={`w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] ${
+                              activeLangTab === 'ar' ? 'text-right' : ''
+                            }`}
+                          />
+                        </div>
+
+                        <div className="space-y-3 pt-2 border-t border-white/10">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+                              Points ({points.length})
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => handleAddCompanyPoint(cfg.key)}
+                              className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold flex items-center gap-1 cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" /> Add Point
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {points.map((pt, pIdx) => (
+                              <div
+                                key={pt.id || `${cfg.key}-${pIdx}`}
+                                className="flex items-start gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10"
+                              >
+                                <span className="w-6 h-6 rounded-md bg-sky-500/15 text-sky-400 text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                                  {pIdx + 1}
+                                </span>
+                                <textarea
+                                  rows={2}
+                                  dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                  value={pt[activeLangTab] || ''}
+                                  onChange={(e) => handleCompanyPointChange(cfg.key, pIdx, activeLangTab, e.target.value)}
+                                  placeholder={activeLangTab === 'ar' ? cfg.placeholderAr : cfg.placeholderEn}
+                                  className={`flex-1 min-w-0 px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] resize-none ${
+                                    activeLangTab === 'ar' ? 'text-right' : ''
+                                  }`}
+                                />
+                                {points.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveCompanyPoint(cfg.key, pIdx)}
+                                    className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0 mt-1"
+                                    title="Remove point"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+
+                {/* SECTION 6: DOWNLOAD OUR COMPANY PROFILE */}
                 <Card className="bg-[#0b1028] border border-white/10 shadow-xl overflow-hidden">
-                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <CardHeader className="bg-white/5 border-b border-white/10 px-6 py-4">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-700 flex items-center justify-center font-bold text-white text-xs">
-                        3
+                        6
                       </div>
                       <div>
-                        <CardTitle className="text-base font-bold text-white">
-                          Section 3: What Guides Us
+                        <CardTitle className="text-base font-bold text-white flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-red-500" />
+                          Section 6: Download Our Company Profile
                         </CardTitle>
                         <p className="text-xs text-white/50">
-                          Principles Behind Our Work, pill badges, and downloadable company profile card
+                          Downloadable company profile PDF card displayed as the final section
                         </p>
                       </div>
                     </div>
-                    <Button
-                      type="button"
-                      onClick={handleAddPrinciple}
-                      size="sm"
-                      className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add Principle
-                    </Button>
                   </CardHeader>
 
-                  <CardContent className="p-6 space-y-6">
-                    {/* Tagline */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Tagline ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <input
-                          type="text"
-                          value={companyData.whatGuidesUsSection.tagline.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                tagline: { ...companyData.whatGuidesUsSection.tagline, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. WHAT GUIDES US"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <input
-                          type="text"
-                          dir="rtl"
-                          value={companyData.whatGuidesUsSection.tagline.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                tagline: { ...companyData.whatGuidesUsSection.tagline, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: ما يوجهنا"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Main Title */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <input
-                          type="text"
-                          value={companyData.whatGuidesUsSection.title.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                title: { ...companyData.whatGuidesUsSection.title, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. The Principles Behind Our Work"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <input
-                          type="text"
-                          dir="rtl"
-                          value={companyData.whatGuidesUsSection.title.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                title: { ...companyData.whatGuidesUsSection.title, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: المبادئ الكامنة وراء عملنا"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Description */}
-                    <div>
-                      <label className="text-xs font-medium text-white/80 block mb-1">
-                        Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                      </label>
-                      {activeLangTab === 'en' && (
-                        <textarea
-                          rows={3}
-                          value={companyData.whatGuidesUsSection.description.en}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                description: { ...companyData.whatGuidesUsSection.description, en: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="e.g. We believe sustainable business relationships are built through trust..."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                        />
-                      )}
-                      {activeLangTab === 'ar' && (
-                        <textarea
-                          rows={3}
-                          dir="rtl"
-                          value={companyData.whatGuidesUsSection.description.ar}
-                          onChange={(e) =>
-                            setCompanyData({
-                              ...companyData,
-                              whatGuidesUsSection: {
-                                ...companyData.whatGuidesUsSection,
-                                description: { ...companyData.whatGuidesUsSection.description, ar: e.target.value },
-                              },
-                            })
-                          }
-                          placeholder="مثال: نؤمن بأن علاقات الأعمال المستدامة تُبنى من خلال الثقة والمسؤولية والالتزام المشترك بالتقدم."
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                        />
-                      )}
-                    </div>
-
-                    {/* Guiding Principles Pills */}
-                    <div className="pt-4 border-t border-white/10 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-semibold text-white/80 uppercase tracking-wider">
-                          Guiding Principle Pills ({companyData.whatGuidesUsSection.principles.length})
-                        </h4>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        {companyData.whatGuidesUsSection.principles.map((pr, pIdx) => (
-                          <div
-                            key={pr.id || pIdx}
-                            className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2 relative group hover:bg-white/[0.08] transition-all"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-sky-400">
-                                #{pIdx + 1}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemovePrinciple(pIdx)}
-                                className="text-white/40 hover:text-red-400 p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
-                                title="Remove principle"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
-
-                            {activeLangTab === 'en' && (
-                              <input
-                                type="text"
-                                value={pr.en}
-                                onChange={(e) => handlePrincipleChange(pIdx, 'en', e.target.value)}
-                                placeholder="e.g. Integrity"
-                                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D]"
-                              />
-                            )}
-                            {activeLangTab === 'ar' && (
-                              <input
-                                type="text"
-                                dir="rtl"
-                                value={pr.ar}
-                                onChange={(e) => handlePrincipleChange(pIdx, 'ar', e.target.value)}
-                                placeholder="مثال: النزاهة"
-                                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] text-right"
-                              />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Download Company Profile Card */}
-                    <div className="pt-6 border-t border-white/10 space-y-4">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-red-500" />
-                        <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                          Download Our Company Profile Card
-                        </h4>
-                      </div>
-
-                      <div className="p-5 rounded-2xl bg-[#0b1028] border border-white/10 space-y-4">
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
                         {/* Box Title */}
                         <div>
                           <label className="text-[11px] text-white/60 block mb-1">
@@ -10640,16 +9754,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {activeLangTab === 'en' && (
                             <input
                               type="text"
-                              value={companyData.whatGuidesUsSection.downloadBox.title.en}
+                              value={companyData.downloadBox.title.en}
                               onChange={(e) =>
                                 setCompanyData({
                                   ...companyData,
-                                  whatGuidesUsSection: {
-                                    ...companyData.whatGuidesUsSection,
-                                    downloadBox: {
-                                      ...companyData.whatGuidesUsSection.downloadBox,
-                                      title: { ...companyData.whatGuidesUsSection.downloadBox.title, en: e.target.value },
-                                    },
+                                  downloadBox: {
+                                    ...companyData.downloadBox,
+                                    title: { ...companyData.downloadBox.title, en: e.target.value },
                                   },
                                 })
                               }
@@ -10661,16 +9772,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <input
                               type="text"
                               dir="rtl"
-                              value={companyData.whatGuidesUsSection.downloadBox.title.ar}
+                              value={companyData.downloadBox.title.ar}
                               onChange={(e) =>
                                 setCompanyData({
                                   ...companyData,
-                                  whatGuidesUsSection: {
-                                    ...companyData.whatGuidesUsSection,
-                                    downloadBox: {
-                                      ...companyData.whatGuidesUsSection.downloadBox,
-                                      title: { ...companyData.whatGuidesUsSection.downloadBox.title, ar: e.target.value },
-                                    },
+                                  downloadBox: {
+                                    ...companyData.downloadBox,
+                                    title: { ...companyData.downloadBox.title, ar: e.target.value },
                                   },
                                 })
                               }
@@ -10688,16 +9796,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           {activeLangTab === 'en' && (
                             <textarea
                               rows={2}
-                              value={companyData.whatGuidesUsSection.downloadBox.description.en}
+                              value={companyData.downloadBox.description.en}
                               onChange={(e) =>
                                 setCompanyData({
                                   ...companyData,
-                                  whatGuidesUsSection: {
-                                    ...companyData.whatGuidesUsSection,
-                                    downloadBox: {
-                                      ...companyData.whatGuidesUsSection.downloadBox,
-                                      description: { ...companyData.whatGuidesUsSection.downloadBox.description, en: e.target.value },
-                                    },
+                                  downloadBox: {
+                                    ...companyData.downloadBox,
+                                    description: { ...companyData.downloadBox.description, en: e.target.value },
                                   },
                                 })
                               }
@@ -10709,20 +9814,17 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <textarea
                               rows={2}
                               dir="rtl"
-                              value={companyData.whatGuidesUsSection.downloadBox.description.ar}
+                              value={companyData.downloadBox.description.ar}
                               onChange={(e) =>
                                 setCompanyData({
                                   ...companyData,
-                                  whatGuidesUsSection: {
-                                    ...companyData.whatGuidesUsSection,
-                                    downloadBox: {
-                                      ...companyData.whatGuidesUsSection.downloadBox,
-                                      description: { ...companyData.whatGuidesUsSection.downloadBox.description, ar: e.target.value },
-                                    },
+                                  downloadBox: {
+                                    ...companyData.downloadBox,
+                                    description: { ...companyData.downloadBox.description, ar: e.target.value },
                                   },
                                 })
                               }
-                              placeholder="مثال: استكشف نظرة عامة على شركتنا ورؤيتها ورسالتها ونهجها التجاري..."
+                              placeholder="مثال: استكشف نظرة عامة على شركتنا..."
                               className="w-full px-3 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] resize-none text-right"
                             />
                           )}
@@ -10737,16 +9839,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             {activeLangTab === 'en' && (
                               <input
                                 type="text"
-                                value={companyData.whatGuidesUsSection.downloadBox.buttonText.en}
+                                value={companyData.downloadBox.buttonText.en}
                                 onChange={(e) =>
                                   setCompanyData({
                                     ...companyData,
-                                    whatGuidesUsSection: {
-                                      ...companyData.whatGuidesUsSection,
-                                      downloadBox: {
-                                        ...companyData.whatGuidesUsSection.downloadBox,
-                                        buttonText: { ...companyData.whatGuidesUsSection.downloadBox.buttonText, en: e.target.value },
-                                      },
+                                    downloadBox: {
+                                      ...companyData.downloadBox,
+                                      buttonText: { ...companyData.downloadBox.buttonText, en: e.target.value },
                                     },
                                   })
                                 }
@@ -10758,16 +9857,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               <input
                                 type="text"
                                 dir="rtl"
-                                value={companyData.whatGuidesUsSection.downloadBox.buttonText.ar}
+                                value={companyData.downloadBox.buttonText.ar}
                                 onChange={(e) =>
                                   setCompanyData({
                                     ...companyData,
-                                    whatGuidesUsSection: {
-                                      ...companyData.whatGuidesUsSection,
-                                      downloadBox: {
-                                        ...companyData.whatGuidesUsSection.downloadBox,
-                                        buttonText: { ...companyData.whatGuidesUsSection.downloadBox.buttonText, ar: e.target.value },
-                                      },
+                                    downloadBox: {
+                                      ...companyData.downloadBox,
+                                      buttonText: { ...companyData.downloadBox.buttonText, ar: e.target.value },
                                     },
                                   })
                                 }
@@ -10784,16 +9880,13 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <div className="flex items-center gap-2">
                               <input
                                 type="text"
-                                value={companyData.whatGuidesUsSection.downloadBox.pdfUrl}
+                                value={companyData.downloadBox.pdfUrl}
                                 onChange={(e) =>
                                   setCompanyData({
                                     ...companyData,
-                                    whatGuidesUsSection: {
-                                      ...companyData.whatGuidesUsSection,
-                                      downloadBox: {
-                                        ...companyData.whatGuidesUsSection.downloadBox,
-                                        pdfUrl: e.target.value,
-                                      },
+                                    downloadBox: {
+                                      ...companyData.downloadBox,
+                                      pdfUrl: e.target.value,
                                     },
                                   })
                                 }
@@ -10823,13 +9916,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                       if (json.success && json.url) {
                                         setCompanyData({
                                           ...companyData,
-                                          whatGuidesUsSection: {
-                                            ...companyData.whatGuidesUsSection,
-                                            downloadBox: {
-                                              ...companyData.whatGuidesUsSection.downloadBox,
-                                              pdfUrl: json.url,
-                                              pdfName: file.name,
-                                            },
+                                          downloadBox: {
+                                            ...companyData.downloadBox,
+                                            pdfUrl: json.url,
+                                            pdfName: file.name,
                                           },
                                         });
                                         toast.dismiss(uploadToastId);
@@ -10847,7 +9937,6 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             </div>
                           </div>
                         </div>
-                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -13314,15 +12403,40 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-white/70">🇬🇧 Working Hours Timing / Schedule</label>
-                            <input
-                              type="text"
-                              value={contactData.corporateOfficeSection.workingHoursValue?.en || ''}
-                              onChange={(e) => handleContactCorporateChange('workingHoursValue', 'en', e.target.value)}
-                              placeholder="Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)"
-                              className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
-                            />
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="text-[11px] font-semibold text-white/70">🇬🇧 Working Hours Timing / Schedule</label>
+                              <button
+                                type="button"
+                                onClick={handleAddWorkingHour}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F68E2D]/15 hover:bg-[#F68E2D]/25 text-[#F68E2D] border border-[#F68E2D]/30 text-[11px] font-semibold transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" /> Add Working Hours
+                              </button>
+                            </div>
+                            <div className="space-y-2">
+                              {getWorkingHoursList().map((wh, whIdx) => (
+                                <div key={`wh-en-${whIdx}`} className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    value={wh?.en || ''}
+                                    onChange={(e) => handleWorkingHourChange(whIdx, 'en', e.target.value)}
+                                    placeholder="Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)"
+                                    className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                                  />
+                                  {getWorkingHoursList().length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveWorkingHour(whIdx)}
+                                      className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
+                                      title="Remove working hours"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
                           </div>
                           <div className="space-y-1">
                             <label className="text-[11px] font-semibold text-white/70">🇬🇧 Internal / Confirmation Note</label>
@@ -13348,16 +12462,41 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[#F68E2D] block text-right">🇸🇦 أوقات وساعات الدوام بالعربية</label>
-                            <input
-                              type="text"
-                              dir="rtl"
-                              value={contactData.corporateOfficeSection.workingHoursValue?.ar || ''}
-                              onChange={(e) => handleContactCorporateChange('workingHoursValue', 'ar', e.target.value)}
-                              placeholder="من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)"
-                              className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
-                            />
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={handleAddWorkingHour}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F68E2D]/15 hover:bg-[#F68E2D]/25 text-[#F68E2D] border border-[#F68E2D]/30 text-[11px] font-semibold transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" /> إضافة ساعات عمل
+                              </button>
+                              <label className="text-[11px] font-semibold text-[#F68E2D] block text-right">🇸🇦 أوقات وساعات الدوام بالعربية</label>
+                            </div>
+                            <div className="space-y-2">
+                              {getWorkingHoursList().map((wh, whIdx) => (
+                                <div key={`wh-ar-${whIdx}`} className="flex items-center gap-2">
+                                  {getWorkingHoursList().length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveWorkingHour(whIdx)}
+                                      className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
+                                      title="حذف ساعات العمل"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  <input
+                                    type="text"
+                                    dir="rtl"
+                                    value={wh?.ar || ''}
+                                    onChange={(e) => handleWorkingHourChange(whIdx, 'ar', e.target.value)}
+                                    placeholder="من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)"
+                                    className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
+                                  />
+                                </div>
+                              ))}
+                            </div>
                           </div>
                           <div className="space-y-1">
                             <label className="text-[11px] font-semibold text-[#F68E2D] block text-right">🇸🇦 ملاحظة وتأكيد المالك بالعربية</label>
@@ -16500,6 +15639,56 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     </div>
                   </div>
 
+                  {/* OUR VISION (SEPARATE SECTION ABOVE JOURNEY) */}
+                  <div className="space-y-4 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {aboutData.visionSection?.title?.[previewLang] || (previewLang === 'ar' ? 'رؤيتنا' : 'Our Vision')}
+                    </h2>
+                    <ul className="space-y-2 text-xs sm:text-sm text-white/80 list-disc pl-5">
+                      {(aboutData.visionSection?.points || []).map((pt, idx) => (
+                        <li key={pt.id || idx} className="leading-relaxed">
+                          {pt[previewLang] || pt.en}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* OUR MISSION (SEPARATE SECTION ABOVE JOURNEY) */}
+                  <div className="space-y-4 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {aboutData.missionSection?.title?.[previewLang] || (previewLang === 'ar' ? 'رسالتنا' : 'Our Mission')}
+                    </h2>
+                    <ul className="space-y-2 text-xs sm:text-sm text-white/80 list-disc pl-5">
+                      {(aboutData.missionSection?.points || []).map((pt, idx) => (
+                        <li key={pt.id || idx} className="leading-relaxed">
+                          {pt[previewLang] || pt.en}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* OUR VALUES (SEPARATE SECTION ABOVE JOURNEY) */}
+                  <div className="space-y-6 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {aboutData.valuesSection?.title?.[previewLang] || (previewLang === 'ar' ? 'قيمنا' : 'Our Values')}
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {(aboutData.valuesSection?.items || []).map((valItem, idx) => (
+                        <div
+                          key={valItem.id || idx}
+                          className="p-5 rounded-2xl bg-[#0b1028]/90 border border-white/10 space-y-1.5"
+                        >
+                          <h3 className="text-sm font-bold text-[#F68E2D]">
+                            {valItem.value?.[previewLang] || valItem.value?.en}
+                          </h3>
+                          <p className="text-xs text-white/70 leading-relaxed">
+                            {valItem.description?.[previewLang] || valItem.description?.en}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* SECTION 3: EVOLVING THROUGH OPPORTUNITY */}
                   <div className="space-y-8 pt-10 border-t border-white/10 text-center">
                     <div className="space-y-2 max-w-2xl mx-auto">
@@ -16530,35 +15719,6 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           </h3>
                           <p className="text-xs text-white/60 leading-relaxed">
                             {item.description[previewLang]}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* SECTION 4: OUR IMPACT IN NUMBERS */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-left">
-                    <div className="space-y-1">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-6 h-[2px] bg-red-500" />
-                        {aboutData.impactSection.tagline[previewLang] || 'OUR ACHIEVEMENTS'}
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-                        {aboutData.impactSection.title[previewLang]}
-                      </h2>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {aboutData.impactSection.stats.map((stat, idx) => (
-                        <div
-                          key={stat.id || idx}
-                          className="p-8 rounded-3xl bg-[#0b1028]/90 border border-white/10 hover:border-red-500/30 transition-all space-y-2 text-left"
-                        >
-                          <span className="text-3xl sm:text-4xl font-black text-red-500 block">
-                            {stat.number}
-                          </span>
-                          <p className="text-xs font-medium text-white/70">
-                            {stat.description[previewLang]}
                           </p>
                         </div>
                       ))}
@@ -16696,171 +15856,6 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     </div>
                   </div>
 
-                  {/* SECTION 7: OUR CORE VALUES (IMAGE 8) */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-center">
-                    <div className="space-y-2 max-w-2xl mx-auto">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-5 h-[2px] bg-red-500" />
-                        {aboutData.coreValuesSection?.tagline?.[previewLang] || 'WHAT WE STAND FOR'}
-                        <span className="w-5 h-[2px] bg-red-500" />
-                      </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                        {aboutData.coreValuesSection?.title?.[previewLang] || 'Our Core Values'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-                        {aboutData.coreValuesSection?.description?.[previewLang]}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-                      {(aboutData.coreValuesSection?.values || []).map((val, idx) => (
-                        <div
-                          key={val.id || idx}
-                          className="p-7 rounded-3xl bg-[#0b1028]/90 border border-white/10 hover:border-red-500/30 transition-all space-y-4 relative group"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center">
-                              {renderCustomIcon(val.icon, "w-5 h-5")}
-                            </div>
-                            <span className="text-xs font-black text-white/30 group-hover:text-red-500 transition-colors">
-                              {val.number}
-                            </span>
-                          </div>
-
-                          <div className="space-y-2">
-                            <h3 className="text-base font-bold text-white">
-                              {val.title?.[previewLang]}
-                            </h3>
-                            <p className="text-xs text-white/60 leading-relaxed">
-                              {val.description?.[previewLang]}
-                            </p>
-                          </div>
-
-                          <div className="w-8 h-[2px] bg-red-500/60 rounded-full" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* SECTION 8: OUR HISTORY & OWNERSHIP (IMAGE 9) */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-left">
-                    <div className="space-y-2">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-5 h-[2px] bg-red-500" />
-                        {aboutData.historySection?.tagline?.[previewLang] || 'OUR BACKGROUND'}
-                      </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                        {aboutData.historySection?.title?.[previewLang] || 'Our History & Ownership'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-white/60 max-w-3xl leading-relaxed">
-                        {aboutData.historySection?.description?.[previewLang]}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {(aboutData.historySection?.items || []).map((item, idx) => (
-                        <div
-                          key={item.id || idx}
-                          className="p-8 sm:p-10 rounded-3xl bg-[#0b1028]/90 border border-white/10 hover:border-red-500/30 transition-all space-y-5 relative"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="w-12 h-12 rounded-2xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center">
-                              {renderCustomIcon(item.icon, "w-6 h-6")}
-                            </div>
-                            <span className="text-sm font-black text-white/30">
-                              {item.number}
-                            </span>
-                          </div>
-
-                          <div className="space-y-3">
-                            <h3 className="text-xl font-bold text-white">
-                              {item.title?.[previewLang]}
-                            </h3>
-                            <div className="w-10 h-[2px] bg-red-500 rounded-full" />
-                            <p className="text-xs sm:text-sm text-white/70 leading-relaxed whitespace-pre-line">
-                              {item.description?.[previewLang]}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* SECTION 9: OUR PURPOSE & OBJECTIVES (IMAGE 10) */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-left">
-                    <div className="space-y-2">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-5 h-[2px] bg-red-500" />
-                        {aboutData.purposeSection?.tagline?.[previewLang] || 'OUR PURPOSE'}
-                      </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                        {aboutData.purposeSection?.title?.[previewLang] || 'Driving Progress Through Clear Objectives'}
-                      </h2>
-                      <div className="w-12 h-[2px] bg-red-500 rounded-full" />
-                    </div>
-
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                      {/* Left narrative & Highlight box */}
-                      <div className="space-y-6">
-                        <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
-                          {aboutData.purposeSection?.description?.[previewLang]}
-                        </p>
-
-                        <div className="p-6 rounded-2xl bg-[#0b1028]/90 border border-white/10 flex items-start gap-4">
-                          <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center shrink-0">
-                            {renderCustomIcon(aboutData.purposeSection?.highlightIcon || 'HeartHandshake', "w-5 h-5")}
-                          </div>
-                          <div className="space-y-1">
-                            <h4 className="text-sm font-bold text-white">
-                              {aboutData.purposeSection?.highlightTitle?.[previewLang]}
-                            </h4>
-                            <p className="text-xs text-white/60 leading-relaxed">
-                              {aboutData.purposeSection?.highlightDescription?.[previewLang]}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right Priorities & Objectives */}
-                      <div className="p-6 sm:p-8 rounded-3xl bg-[#0b1028]/90 border border-white/10 space-y-6 shadow-xl">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-red-600/20 text-red-500 border border-red-500/30 flex items-center justify-center">
-                            <Target className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-bold text-red-500 uppercase tracking-widest block">
-                              {aboutData.purposeSection?.objectivesTagline?.[previewLang] || (previewLang === 'ar' ? 'أولوياتنا' : 'OUR PRIORITIES')}
-                            </span>
-                            <h3 className="text-lg font-bold text-white">
-                              {aboutData.purposeSection?.objectivesTitle?.[previewLang] || (previewLang === 'ar' ? 'أهدافنا' : 'Our Objectives')}
-                            </h3>
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          {(aboutData.purposeSection?.objectives || []).map((obj, idx) => (
-                            <div
-                              key={obj.id || idx}
-                              className="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between gap-4 hover:border-red-500/30 transition-colors"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="text-red-500">
-                                  {renderCustomIcon(obj.icon, "w-4 h-4")}
-                                </div>
-                                <span className="text-xs font-semibold text-white">
-                                  {obj.title?.[previewLang]}
-                                </span>
-                              </div>
-                              <span className="text-xs font-black text-white/30">
-                                {obj.number}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* SECTION 10: CALL-TO-ACTION BANNER (IMAGE 4) */}
                   <div className="pt-10 border-t border-white/10">
                     <div className="relative rounded-3xl overflow-hidden p-8 sm:p-14 text-center shadow-2xl bg-gradient-to-r from-[#701020] via-[#851828] to-[#450812] border border-red-500/30 space-y-5">
@@ -16909,90 +15904,102 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     </p>
                   </div>
 
-                  {/* SECTION 2: WHO WE ARE (IMAGE 2) */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-left">
-                    <div className="space-y-3">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-5 h-[2px] bg-red-500" />
-                        {companyData.whoWeAreSection.tagline[previewLang] || 'WHO WE ARE'}
-                      </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
-                        {companyData.whoWeAreSection.title[previewLang]}
-                      </h2>
-                      <div className="space-y-3 text-xs sm:text-sm text-white/70 max-w-4xl leading-relaxed">
-                        <p>{companyData.whoWeAreSection.description1[previewLang]}</p>
-                        <p>{companyData.whoWeAreSection.description2[previewLang]}</p>
-                      </div>
-                    </div>
+                  {/* SECTION 2: GROUP STRUCTURE */}
+                  <div className="space-y-6 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {companyData.groupStructureSection?.title?.[previewLang] || (previewLang === 'ar' ? 'هيكل المجموعة' : 'Group Structure')}
+                    </h2>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                      {companyData.whoWeAreSection.cards.map((card, idx) => (
-                        <div
-                          key={card.id || idx}
-                          className="p-7 sm:p-8 rounded-3xl bg-[#0b1028]/90 border border-white/10 hover:border-red-500/30 transition-all space-y-4"
-                        >
-                          <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center">
-                            {renderCustomIcon(card.icon, "w-5 h-5")}
-                          </div>
-                          <div className="space-y-2">
-                            <h3 className="text-lg font-bold text-white">
-                              {card.title[previewLang]}
-                            </h3>
-                            <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-                              {card.description[previewLang]}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0b1028]/90">
+                      <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                          <tr className="bg-white/5 text-white/80 border-b border-white/10">
+                            <th className="p-4 font-bold">{previewLang === 'ar' ? 'الكيان' : 'Entity'}</th>
+                            <th className="p-4 font-bold">{previewLang === 'ar' ? 'الموقع' : 'Location'}</th>
+                            <th className="p-4 font-bold">{previewLang === 'ar' ? 'الدور' : 'Role'}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {(companyData.groupStructureSection?.entities || []).map((item, idx) => (
+                            <tr key={item.id || idx} className="hover:bg-white/[0.02]">
+                              <td className="p-4 font-semibold text-white align-top">
+                                {item.entity?.[previewLang] || item.entity?.en}
+                              </td>
+                              <td className="p-4 text-[#F68E2D] align-top whitespace-nowrap">
+                                {item.location?.[previewLang] || item.location?.en}
+                              </td>
+                              <td className="p-4 text-white/70 leading-relaxed align-top">
+                                {item.role?.[previewLang] || item.role?.en}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
 
-                  {/* SECTION 3: WHAT GUIDES US (IMAGE 3) */}
-                  <div className="space-y-8 pt-10 border-t border-white/10 text-left">
-                    <div className="space-y-3">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
-                        <span className="w-5 h-[2px] bg-red-500" />
-                        {companyData.whatGuidesUsSection.tagline[previewLang] || 'WHAT GUIDES US'}
-                      </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                        {companyData.whatGuidesUsSection.title[previewLang]}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-white/70 max-w-3xl leading-relaxed">
-                        {companyData.whatGuidesUsSection.description[previewLang]}
-                      </p>
-                    </div>
-
-                    {/* Guiding Principles Pills */}
-                    <div className="flex flex-wrap gap-2.5 pt-1">
-                      {companyData.whatGuidesUsSection.principles.map((pr, idx) => (
-                        <span
-                          key={pr.id || idx}
-                          className="px-5 py-2.5 rounded-full text-xs font-semibold bg-white/5 border border-white/10 text-white/90 hover:bg-white/10 transition-colors"
-                        >
-                          {pr[previewLang] || pr.en}
-                        </span>
+                  {/* SECTION 3: OUR CAPABILITIES */}
+                  <div className="space-y-4 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {companyData.capabilitiesSection?.title?.[previewLang] || (previewLang === 'ar' ? 'قدراتنا وإمكانياتنا' : 'Our Capabilities')}
+                    </h2>
+                    <ul className="space-y-2.5 text-xs sm:text-sm text-white/75 list-disc pl-5">
+                      {(companyData.capabilitiesSection?.points || []).map((pt, idx) => (
+                        <li key={pt.id || idx} className="leading-relaxed">
+                          {pt[previewLang] || pt.en}
+                        </li>
                       ))}
-                    </div>
+                    </ul>
+                  </div>
 
-                    {/* Download Company Profile Card */}
+                  {/* SECTION 4: SELECTED ACHIEVEMENTS */}
+                  <div className="space-y-4 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {companyData.achievementsSection?.title?.[previewLang] || (previewLang === 'ar' ? 'أبرز الإنجازات' : 'Selected Achievements')}
+                    </h2>
+                    <ul className="space-y-2.5 text-xs sm:text-sm text-white/75 list-disc pl-5">
+                      {(companyData.achievementsSection?.points || []).map((pt, idx) => (
+                        <li key={pt.id || idx} className="leading-relaxed">
+                          {pt[previewLang] || pt.en}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* SECTION 5: ACCREDITATIONS AND REGISTRATIONS */}
+                  <div className="space-y-4 pt-10 border-t border-white/10 text-left">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {companyData.accreditationsSection?.title?.[previewLang] || (previewLang === 'ar' ? 'الاعتمادات والتسجيلات' : 'Accreditations and Registrations')}
+                    </h2>
+                    <ul className="space-y-2.5 text-xs sm:text-sm text-white/75 list-disc pl-5">
+                      {(companyData.accreditationsSection?.points || []).map((pt, idx) => (
+                        <li key={pt.id || idx} className="leading-relaxed">
+                          {pt[previewLang] || pt.en}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* SECTION 6: DOWNLOAD OUR COMPANY PROFILE */}
+                  <div className="pt-10 border-t border-white/10">
                     <div className="p-8 sm:p-10 rounded-3xl bg-[#0b1028]/90 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
                       <div className="space-y-1.5 max-w-xl">
                         <h3 className="text-lg sm:text-xl font-bold text-white">
-                          {companyData.whatGuidesUsSection.downloadBox.title[previewLang]}
+                          {companyData.downloadBox.title[previewLang]}
                         </h3>
                         <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-                          {companyData.whatGuidesUsSection.downloadBox.description[previewLang]}
+                          {companyData.downloadBox.description[previewLang]}
                         </p>
                       </div>
 
                       <a
-                        href={companyData.whatGuidesUsSection.downloadBox.pdfUrl || '#'}
+                        href={companyData.downloadBox.pdfUrl || '#'}
                         target="_blank"
                         rel="noreferrer"
                         className="px-6 py-3 rounded-full text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer"
                       >
                         <Download className="w-4 h-4" />
-                        <span>{companyData.whatGuidesUsSection.downloadBox.buttonText[previewLang] || 'Download Company Profile (PDF)'}</span>
+                        <span>{companyData.downloadBox.buttonText[previewLang] || 'Download Company Profile (PDF)'}</span>
                       </a>
                     </div>
                   </div>
@@ -17870,9 +16877,16 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <p className="text-sm font-bold text-white">
                               {contactData.corporateOfficeSection.workingHoursLabel?.[previewLang] || (previewLang === 'ar' ? 'ساعات العمل' : 'Working Hours')}
                             </p>
-                            <p className="text-xs text-white/80 font-medium">
-                              {contactData.corporateOfficeSection.workingHoursValue?.[previewLang] || (previewLang === 'ar' ? 'من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)' : 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)')}
-                            </p>
+                            {getWorkingHoursList().map((wh, whIdx) => (
+                              <p key={`preview-wh-${whIdx}`} className="text-xs text-white/80 font-medium">
+                                {wh?.[previewLang] ||
+                                  (whIdx === 0
+                                    ? previewLang === 'ar'
+                                      ? 'من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)'
+                                      : 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)'
+                                    : '')}
+                              </p>
+                            ))}
                             {contactData.corporateOfficeSection.workingHoursNotes?.[previewLang] && (
                               <p className="text-[10px] text-amber-400/70 italic">
                                 {contactData.corporateOfficeSection.workingHoursNotes[previewLang]}

@@ -1351,6 +1351,33 @@ export interface AboutHeritageSection {
   badgeText: BilingualText;
 }
 
+export interface AboutPointItem {
+  id?: string;
+  en: string;
+  ar: string;
+}
+
+export interface AboutVisionSection {
+  title: BilingualText;
+  points: AboutPointItem[];
+}
+
+export interface AboutMissionSection {
+  title: BilingualText;
+  points: AboutPointItem[];
+}
+
+export interface AboutValueItem {
+  id?: string;
+  value: BilingualText;
+  description: BilingualText;
+}
+
+export interface AboutValuesSection {
+  title: BilingualText;
+  items: AboutValueItem[];
+}
+
 export interface AboutJourneyItem {
   id?: string;
   number: string;
@@ -1363,18 +1390,6 @@ export interface AboutJourneySection {
   title: BilingualText;
   description: BilingualText;
   items: AboutJourneyItem[];
-}
-
-export interface AboutStatItem {
-  id?: string;
-  number: string;
-  description: BilingualText;
-}
-
-export interface AboutImpactSection {
-  tagline: BilingualText;
-  title: BilingualText;
-  stats: AboutStatItem[];
 }
 
 // Section 5: Our Leadership
@@ -1418,59 +1433,7 @@ export interface AboutManagementSection {
   divisions: AboutManagementDivision[];
 }
 
-// Section 7: Our Core Values
-export interface AboutCoreValueItem {
-  id?: string;
-  number: string;
-  icon: string;
-  title: BilingualText;
-  description: BilingualText;
-}
-
-export interface AboutCoreValuesSection {
-  tagline: BilingualText;
-  title: BilingualText;
-  description: BilingualText;
-  values: AboutCoreValueItem[];
-}
-
-// Section 8: Our History & Ownership
-export interface AboutHistoryItem {
-  id?: string;
-  number: string;
-  icon: string;
-  title: BilingualText;
-  description: BilingualText;
-}
-
-export interface AboutHistorySection {
-  tagline: BilingualText;
-  title: BilingualText;
-  description: BilingualText;
-  items: AboutHistoryItem[];
-}
-
-// Section 9: Our Purpose
-export interface AboutObjectiveItem {
-  id?: string;
-  number: string;
-  icon: string;
-  title: BilingualText;
-}
-
-export interface AboutPurposeSection {
-  tagline: BilingualText;
-  title: BilingualText;
-  description: BilingualText;
-  highlightTitle: BilingualText;
-  highlightDescription: BilingualText;
-  highlightIcon: string;
-  objectivesTagline: BilingualText;
-  objectivesTitle: BilingualText;
-  objectives: AboutObjectiveItem[];
-}
-
-// Section 10: Call to Action Banner
+// Call to Action Banner
 export interface AboutBannerSection {
   tagline: BilingualText;
   title: BilingualText;
@@ -1485,42 +1448,43 @@ export interface CmsAboutData {
   _id?: string;
   headerSection: AboutHeaderSection;
   heritageSection: AboutHeritageSection;
+  visionSection: AboutVisionSection;
+  missionSection: AboutMissionSection;
+  valuesSection: AboutValuesSection;
   journeySection: AboutJourneySection;
-  impactSection: AboutImpactSection;
   leadershipSection: AboutLeadershipSection;
   managementSection: AboutManagementSection;
-  coreValuesSection: AboutCoreValuesSection;
-  historySection: AboutHistorySection;
-  purposeSection: AboutPurposeSection;
   bannerSection: AboutBannerSection;
   updatedAt?: string;
 }
 
 // ==================== COMPANY PROFILE INTERFACES ====================
-export interface CompanyCard {
-  id?: string;
-  icon: string;
-  title: BilingualText;
-  description: BilingualText;
-}
-
 export interface CompanyHeaderSection {
   title: BilingualText;
   description: BilingualText;
 }
 
-export interface CompanyWhoWeAreSection {
-  tagline: BilingualText;
-  title: BilingualText;
-  description1: BilingualText;
-  description2: BilingualText;
-  cards: CompanyCard[];
+export interface CompanyGroupEntity {
+  id?: string;
+  entity: BilingualText;
+  location: BilingualText;
+  role: BilingualText;
 }
 
-export interface CompanyPrincipleItem {
+export interface CompanyGroupStructureSection {
+  title: BilingualText;
+  entities: CompanyGroupEntity[];
+}
+
+export interface CompanyPointItem {
   id?: string;
   en: string;
   ar: string;
+}
+
+export interface CompanyPointsSection {
+  title: BilingualText;
+  points: CompanyPointItem[];
 }
 
 export interface CompanyDownloadBox {
@@ -1531,19 +1495,14 @@ export interface CompanyDownloadBox {
   pdfName?: string;
 }
 
-export interface CompanyWhatGuidesUsSection {
-  tagline: BilingualText;
-  title: BilingualText;
-  description: BilingualText;
-  principles: CompanyPrincipleItem[];
-  downloadBox: CompanyDownloadBox;
-}
-
 export interface CmsCompanyData {
   _id?: string;
   headerSection: CompanyHeaderSection;
-  whoWeAreSection: CompanyWhoWeAreSection;
-  whatGuidesUsSection: CompanyWhatGuidesUsSection;
+  groupStructureSection: CompanyGroupStructureSection;
+  capabilitiesSection: CompanyPointsSection;
+  achievementsSection: CompanyPointsSection;
+  accreditationsSection: CompanyPointsSection;
+  downloadBox: CompanyDownloadBox;
   updatedAt?: string;
 }
 
@@ -1786,6 +1745,7 @@ export interface ContactCorporateOfficeSection {
   locations?: OfficeLocation[];
   workingHoursLabel: BilingualText;
   workingHoursValue: BilingualText;
+  workingHoursList?: BilingualText[];
   workingHoursNotes: BilingualText;
   websiteLabel?: BilingualText;
   websiteValue?: string;
@@ -3029,6 +2989,12 @@ export const initialCmsContactData: CmsContactData = {
       en: 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)',
       ar: 'الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (بتوقيت بغداد)',
     },
+    workingHoursList: [
+      {
+        en: 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)',
+        ar: 'الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (بتوقيت بغداد)',
+      },
+    ],
     workingHoursNotes: {
       en: '[Owner to confirm. Suggested: Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time).]',
       ar: '[بانتظار تأكيد المالك. المقترح: الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (بتوقيت بغداد).]',
@@ -3571,112 +3537,167 @@ export const initialCmsCompanyData: CmsCompanyData = {
     },
   },
 
-  whoWeAreSection: {
-    tagline: {
-      en: 'WHO WE ARE',
-      ar: 'من نحن',
-    },
+  groupStructureSection: {
     title: {
-      en: 'Building Opportunities Through Innovation and Collaboration',
-      ar: 'بناء الفرص من خلال الابتكار والتعاون',
+      en: 'Group Structure',
+      ar: 'هيكل المجموعة',
     },
-    description1: {
-      en: 'Mobtaker Group is a diversified business organization focused on identifying opportunities, developing strategic relationships, and supporting initiatives that contribute to economic and business development.',
-      ar: 'مجموعة مبتكر هي مؤسسة أعمال متنوعة تركز على تحديد الفرص، وبناء علاقات استراتيجية، ودعم المبادرات التي تسهم في التنمية الاقتصادية والتجارية.',
-    },
-    description2: {
-      en: 'We aim to connect ideas, expertise, and resources to help businesses explore new possibilities. Through collaboration and a forward-looking approach, we strive to build lasting relationships with clients, partners, and stakeholders.',
-      ar: 'نهدف إلى ربط الأفكار والخبرات والموارد لمساعدة الشركات في استكشاف إمكانيات جديدة. من خلال التعاون والنهج المستقبلي، نسعى جاهدين لبناء علاقات دائمة مع العملاء والشركاء والجهات المعنية.',
-    },
-    cards: [
+    entities: [
       {
-        id: 'card-overview',
-        icon: 'Building2',
-        title: {
-          en: 'Our Overview',
-          ar: 'نظرة عامة',
+        id: 'entity-1',
+        entity: {
+          en: 'Projects Innovator Company',
+          ar: 'شركة مبتكر المشاريع',
         },
-        description: {
-          en: 'We bring together business insight, collaboration, and practical solutions to explore opportunities across relevant sectors.',
-          ar: 'نجمع بين الرؤية التجارية والتعاون والحلول العملية لاستكشاف الفرص عبر القطاعات ذات الصلة.',
+        location: {
+          en: 'Baghdad, Iraq',
+          ar: 'بغداد، العراق',
+        },
+        role: {
+          en: 'Parent company and main contracting, management, trading and investment arm',
+          ar: 'الشركة الأم والذراع الرئيسي للمقاولات والإدارة والتجارة والاستثمار',
         },
       },
       {
-        id: 'card-vision',
-        icon: 'Eye',
-        title: {
-          en: 'Our Vision',
-          ar: 'رؤيتنا',
+        id: 'entity-2',
+        entity: {
+          en: 'Medics Innovator Scientific Pharmaceutical Office',
+          ar: 'المكتب العلمي الدوائي لميديكس إنوفيتور',
         },
-        description: {
-          en: 'To become a trusted business group recognized for innovation, responsible growth, and meaningful contributions to the markets we serve.',
-          ar: 'أن نصبح مجموعة أعمال موثوقة ومعترف بها في الابتكار والنمو المسؤول والمساهمات ذات المغزى في الأسواق التي نخدمها.',
+        location: {
+          en: 'Baghdad, Iraq',
+          ar: 'بغداد، العراق',
         },
-      },
-      {
-        id: 'card-mission',
-        icon: 'Target',
-        title: {
-          en: 'Our Mission',
-          ar: 'رسالتنا',
-        },
-        description: {
-          en: 'To develop valuable business opportunities, build strategic partnerships, and deliver practical solutions guided by integrity and long-term thinking.',
-          ar: 'تطوير فرص أعمال قيمة، وبناء شراكات استراتيجية، وتقديم حلول عملية مسترشدين بالنزاهة والتفكير طويل الأمد.',
+        role: {
+          en: 'Licensed scientific office for pharmaceutical and medical supplies, licensed by the Iraqi Pharmacists Syndicate, authorised and registered with MOH and KIMADIA',
+          ar: 'مكتب علمي مرخص للمستلزمات الصيدلانية والطبية، مرخص من نقابة الصيادلة العراقيين ومعتمد ومسجل لدى وزارة الصحة وكيماديا',
         },
       },
       {
-        id: 'card-core-values',
-        icon: 'ShieldCheck',
-        title: {
-          en: 'Our Core Values',
-          ar: 'قيمنا الجوهرية',
+        id: 'entity-3',
+        entity: {
+          en: 'Attractive Medical Surgical Articles & Import & Export L.L.C S.O.C',
+          ar: 'شركة أتراكتيف للمستلزمات الطبية والجراحية والاستيراد والتصدير ذ.م.م',
         },
-        description: {
-          en: 'Our work is guided by collaboration, integrity, and a commitment to continuous improvement.',
-          ar: 'يسترشد عملنا بالتعاون والنزاهة والالتزام بالتحسين المستمر.',
+        location: {
+          en: 'Dubai, UAE (Business Bay)',
+          ar: 'دبي، الإمارات العربية المتحدة (الخليج التجاري)',
+        },
+        role: {
+          en: 'International sourcing, import and export of medical and surgical products, and international partnerships',
+          ar: 'التوريد الدولي واستيراد وتصدير المنتجات الطبية والجراحية والشراكات الدولية',
         },
       },
     ],
   },
 
-  whatGuidesUsSection: {
-    tagline: {
-      en: 'WHAT GUIDES US',
-      ar: 'ما يوجهنا',
-    },
+  capabilitiesSection: {
     title: {
-      en: 'The Principles Behind Our Work',
-      ar: 'المبادئ الكامنة وراء عملنا',
+      en: 'Our Capabilities',
+      ar: 'قدراتنا وإمكانياتنا',
+    },
+    points: [
+      {
+        id: 'cap-1',
+        en: 'In-house engineering and trades. Multidisciplinary engineering staff and our own skilled workforce.',
+        ar: 'هندسة وأعمال فنية داخلية. كادر هندسي متعدد التخصصات وقوة عاملة ماهرة خاصة بنا.',
+      },
+      {
+        id: 'cap-2',
+        en: 'Own equipment. Two mobile concrete batching plants and our own machinery.',
+        ar: 'معدات خاصة. محطتان متنقلتان لخلط الخرسانة وآليات ومعدات خاصة بنا.',
+      },
+      {
+        id: 'cap-3',
+        en: 'Supply chain. Contracts with seven aluminium and tempered-glass factories, and with concrete and soil testing offices.',
+        ar: 'سلسلة توريد متكاملة. عقود مع سبعة مصانع للألمنيوم والزجاج المقوى ومختبرات فحص التربة والخرسانة.',
+      },
+      {
+        id: 'cap-4',
+        en: 'Global supplier network. 149 suppliers of certified medical equipment from Europe, America, Japan, Korea, China and India (FDA, CE, ISO), offered CIF Baghdad with installation, training, maintenance and warranty.',
+        ar: 'شبكة موردين عالمية. 149 مورداً للمعدات الطبية المعتمدة من أوروبا وأمريكا واليابان وكوريا والصين والهند (FDA, CE, ISO) بنظام CIF بغداد مع التركيب والتدريب والصيانة والضمان.',
+      },
+      {
+        id: 'cap-5',
+        en: 'Pharmaceutical manufacturing. GMP-compliant production capability, including a liquid production line.',
+        ar: 'التصنيع الدوائي. قدرات إنتاجية متوافقة مع معايير GMP تشمل خط إنتاج السوائل الدوائية.',
+      },
+      {
+        id: 'cap-6',
+        en: 'Experienced advisers. Consultants with more than 45 years of experience across different activities.',
+        ar: 'مستشارون ذوو خبرة. استشاريون يمتلكون أكثر من 45 عاماً من الخبرة عبر مختلف الأنشطة.',
+      },
+      {
+        id: 'cap-7',
+        en: 'Strong partners. Global and local partners with an excellent reputation, capabilities and experience.',
+        ar: 'شركاء أقوياء. شركاء عالميون ومحليون يتمتعون بسمعة ممتازة وقدرات وخبرات عالية.',
+      },
+    ],
+  },
+
+  achievementsSection: {
+    title: {
+      en: 'Selected Achievements',
+      ar: 'أبرز الإنجازات',
+    },
+    points: [
+      {
+        id: 'ach-1',
+        en: 'Residential towers in Baghdad (14 floors, 400 apartments per tower, smart building systems)',
+        ar: 'أبراج سكنية في بغداد (14 طابقاً، 400 شقة لكل برج، أنظمة المباني الذكية)',
+      },
+    ],
+  },
+
+  accreditationsSection: {
+    title: {
+      en: 'Accreditations and Registrations',
+      ar: 'الاعتمادات والتسجيلات',
+    },
+    points: [
+      {
+        id: 'acc-1',
+        en: 'Ministry of Commerce, Iraq — "Excellent" classification',
+        ar: 'وزارة التجارة، العراق — تصنيف الدرجة الممتازة',
+      },
+      {
+        id: 'acc-2',
+        en: 'Ministry of Health and KIMADIA — authorised and registered scientific office (Medics Innovator); licensed by the Iraqi Pharmacists Syndicate',
+        ar: 'وزارة الصحة وكيماديا — مكتب علمي معتمد ومسجل (ميديكس إنوفيتور)؛ مرخص من نقابة الصيادلة العراقيين',
+      },
+      {
+        id: 'acc-3',
+        en: 'ISO 9001:2015 Quality Management certification (Projects Innovator Company Ltd. and Medics Innovator), and GDP and GSDP certifications (Medics Innovator), issued by Global Quality Certification Ltd. (GQC), valid until 6 December 2028',
+        ar: 'شهادة إدارة الجودة ISO 9001:2015 (شركة مبتكر المشاريع وميديكس إنوفيتور)، وشهادتا GDP و GSDP (ميديكس إنوفيتور)، صادرة عن Global Quality Certification Ltd. (GQC) وسارية حتى 6 ديسمبر 2028',
+      },
+      {
+        id: 'acc-4',
+        en: 'Dubai DED commercial licence — Attractive (licence number to be shown only if the owner approves)',
+        ar: 'الرخصة التجارية لدائرة التنمية الاقتصادية في دبي — أتراكتيف',
+      },
+      {
+        id: 'acc-5',
+        en: 'Oracle certified technology partner in Iraq',
+        ar: 'شريك تقني معتمد من Oracle في العراق',
+      },
+    ],
+  },
+
+  downloadBox: {
+    title: {
+      en: 'Download Our Company Profile',
+      ar: 'تحميل ملف الشركة التعريفي',
     },
     description: {
-      en: 'We believe sustainable business relationships are built through trust, responsibility, and a shared commitment to progress.',
-      ar: 'نؤمن بأن علاقات الأعمال المستدامة تُبنى من خلال الثقة والمسؤولية والالتزام المشترك بالتقدم.',
+      en: 'Explore our company overview, group structure, capabilities, achievements, and accreditations in our company profile document.',
+      ar: 'استكشف نظرة عامة على شركتنا وهيكل المجموعة والقدرات والإنجازات والاعتمادات في وثيقة ملف الشركة.',
     },
-    principles: [
-      { id: 'p-1', en: 'Integrity', ar: 'النزاهة' },
-      { id: 'p-2', en: 'Innovation', ar: 'الابتكار' },
-      { id: 'p-3', en: 'Collaboration', ar: 'التعاون' },
-      { id: 'p-4', en: 'Transparency', ar: 'الشفافية' },
-      { id: 'p-5', en: 'Responsibility', ar: 'المسؤولية' },
-      { id: 'p-6', en: 'Continuous Improvement', ar: 'التحسين المستمر' },
-    ],
-    downloadBox: {
-      title: {
-        en: 'Download Our Company Profile',
-        ar: 'تحميل ملف الشركة التعريفي',
-      },
-      description: {
-        en: 'Explore our company overview, vision, mission, and business approach in our company profile document.',
-        ar: 'استكشف نظرة عامة على شركتنا ورؤيتها ورسالتها ونهجها التجاري في وثيقة ملف الشركة.',
-      },
-      buttonText: {
-        en: 'Download Company Profile (PDF)',
-        ar: 'تحميل ملف الشركة (PDF)',
-      },
-      pdfUrl: '',
-      pdfName: 'Mobtaker-Group-Profile.pdf',
+    buttonText: {
+      en: 'Download Company Profile (PDF)',
+      ar: 'تحميل ملف الشركة (PDF)',
     },
+    pdfUrl: '',
+    pdfName: 'Mobtaker-Group-Profile.pdf',
   },
 };
 
@@ -3710,6 +3731,88 @@ export const initialCmsAboutData: CmsAboutData = {
       en: 'Established',
       ar: 'سنة التأسيس',
     },
+  },
+  visionSection: {
+    title: {
+      en: 'Our Vision',
+      ar: 'رؤيتنا',
+    },
+    points: [
+      {
+        id: 'vision-pt-1',
+        en: 'To be the most trusted diversified group in Iraq and the region, known for quality, integrity and lasting partnerships.',
+        ar: 'أن نكون المجموعة المتنوعة الأكثر ثقة في العراق والمنطقة، المعروفة بالجودة والنزاهة والشراكات الدائمة.',
+      },
+    ],
+  },
+  missionSection: {
+    title: {
+      en: 'Our Mission',
+      ar: 'رسالتنا',
+    },
+    points: [
+      {
+        id: 'mission-pt-1',
+        en: 'To deliver reliable products, professional management and complete project solutions that improve healthcare and strengthen businesses, while creating long-term value for our clients, partners and community.',
+        ar: 'تقديم منتجات موثوقة وإدارة احترافية وحلول مشاريع متكاملة تسهم في تحسين الرعاية الصحية وتعزيز الأعمال، مع خلق قيمة طويلة الأمد لعملائنا وشركائنا ومجتمعنا.',
+      },
+    ],
+  },
+  valuesSection: {
+    title: {
+      en: 'Our Values',
+      ar: 'قيمنا',
+    },
+    items: [
+      {
+        id: 'val-item-1',
+        value: { en: 'Integrity', ar: 'النزاهة' },
+        description: {
+          en: 'We act honestly and transparently in every contract and relationship.',
+          ar: 'نتصرف بصدق وشفافية في كل عقد وعلاقة.',
+        },
+      },
+      {
+        id: 'val-item-2',
+        value: { en: 'Quality', ar: 'الجودة' },
+        description: {
+          en: 'We work only with certified products and proven standards.',
+          ar: 'نعمل فقط بمنتجات معتمدة ومعايير مثبتة.',
+        },
+      },
+      {
+        id: 'val-item-3',
+        value: { en: 'Partnership', ar: 'الشراكة' },
+        description: {
+          en: 'We treat our clients and partners as long-term allies.',
+          ar: 'نتعامل مع عملائنا وشركائنا كحلفاء على المدى الطويل.',
+        },
+      },
+      {
+        id: 'val-item-4',
+        value: { en: 'Commitment', ar: 'الالتزام' },
+        description: {
+          en: 'We deliver on time and keep our promises.',
+          ar: 'نلتزم بالمواعيد المحددة ونفي بوعودنا.',
+        },
+      },
+      {
+        id: 'val-item-5',
+        value: { en: 'Innovation', ar: 'الابتكار' },
+        description: {
+          en: "We look for better, smarter ways to solve our clients' problems.",
+          ar: 'نبحث عن طرق أفضل وأكثر ذكاءً لحل مشكلات عملائنا.',
+        },
+      },
+      {
+        id: 'val-item-6',
+        value: { en: 'Responsibility', ar: 'المسؤولية' },
+        description: {
+          en: 'We care about patients, communities and the environment.',
+          ar: 'نهتم بالمرضى والمجتمعات والبيئة.',
+        },
+      },
+    ],
   },
   journeySection: {
     tagline: {
@@ -3751,43 +3854,7 @@ export const initialCmsAboutData: CmsAboutData = {
       },
     ],
   },
-  impactSection: {
-    tagline: {
-      en: 'OUR ACHIEVEMENTS',
-      ar: 'إنجازاتنا',
-    },
-    title: {
-      en: 'Our Impact in Numbers',
-      ar: 'أثرنا بالأرقام',
-    },
-    stats: [
-      {
-        id: 'stat-1',
-        number: '20+',
-        description: {
-          en: 'Years of Excellence',
-          ar: 'سنوات من التميز',
-        },
-      },
-      {
-        id: 'stat-2',
-        number: '500+',
-        description: {
-          en: 'Satisfied Customers',
-          ar: 'عميل راضٍ',
-        },
-      },
-      {
-        id: 'stat-3',
-        number: '140+',
-        description: {
-          en: 'Projects Delivered',
-          ar: 'مشروع منجز',
-        },
-      },
-    ],
-  },
-  // Section 5: Our Leadership
+  // Our Leadership
   leadershipSection: {
     tagline: {
       en: 'OUR LEADERSHIP',
@@ -3929,173 +3996,7 @@ export const initialCmsAboutData: CmsAboutData = {
       },
     ],
   },
-  // Section 7: Our Core Values
-  coreValuesSection: {
-    tagline: {
-      en: 'WHAT WE STAND FOR',
-      ar: 'ما نمثله ونلتزم به',
-    },
-    title: {
-      en: 'Our Core Values',
-      ar: 'قيمنا الجوهرية',
-    },
-    description: {
-      en: 'The principles that guide our decisions, shape our actions, and define the relationships we build with our clients, partners, and communities.',
-      ar: 'المبادئ التي توجه قراراتنا، وتشكل أفعالنا، وتحدد العلاقات التي نبنيها مع عملائنا وشركائنا ومجتمعاتنا.',
-    },
-    values: [
-      {
-        id: 'val-1',
-        number: '01',
-        icon: 'Handshake',
-        title: { en: 'Relationships', ar: 'العلاقات والشراكات' },
-        description: {
-          en: 'We build lasting relationships through trust, transparency, and a genuine commitment to understanding and supporting our clients.',
-          ar: 'نبني علاقات دائمة من خلال الثقة والشفافية والالتزام الحقيقي بفهم ودعم عملائنا.',
-        },
-      },
-      {
-        id: 'val-2',
-        number: '02',
-        icon: 'Headphones',
-        title: { en: 'Service', ar: 'الخدمة المتميزة' },
-        description: {
-          en: 'We strive to deliver responsive, reliable, and high-quality service that addresses our clients\' needs and exceeds expectations.',
-          ar: 'نسعى جاهدين لتقديم خدمة سريعة وموثوقة وعالية الجودة تلبي احتياجات عملائنا وتتجاوز التوقعات.',
-        },
-      },
-      {
-        id: 'val-3',
-        number: '03',
-        icon: 'Users',
-        title: { en: 'Partnership & Counsel', ar: 'الشراكة والمشورة' },
-        description: {
-          en: 'We work alongside our partners, offering thoughtful guidance, shared expertise, and collaborative solutions that create lasting value.',
-          ar: 'نعمل جنباً إلى جنب مع شركائنا، ونقدم توجيهاً مدروساً، وخبرات مشتركة، وحلولاً تعاونية تخلق قيمة دائمة.',
-        },
-      },
-      {
-        id: 'val-4',
-        number: '04',
-        icon: 'Scale',
-        title: { en: 'Diversity', ar: 'التنوع والشمولية' },
-        description: {
-          en: 'We value diverse perspectives, experiences, and ideas, recognizing that inclusion strengthens our teams and drives better outcomes.',
-          ar: 'نقدر وجهات النظر والخبرات والأفكار المتنوعة، مدركين أن الشمولية تقوي فرقنا وتحقق نتائج أفضل.',
-        },
-      },
-      {
-        id: 'val-5',
-        number: '05',
-        icon: 'Lightbulb',
-        title: { en: 'Opportunity', ar: 'الفرص والابتكار' },
-        description: {
-          en: 'We identify opportunities for progress and growth, helping businesses and people turn promising ideas into meaningful results.',
-          ar: 'نحدد فرص التقدم والنمو، ونساعد الشركات والأفراد على تحويل الأفكار الواعدة إلى نتائج ذات مغزى.',
-        },
-      },
-      {
-        id: 'val-6',
-        number: '06',
-        icon: 'ShieldCheck',
-        title: { en: 'Authenticity', ar: 'المصداقية والأصالة' },
-        description: {
-          en: 'We act with integrity, remain true to our commitments, and build trust through honest communication and responsible decisions.',
-          ar: 'نتصرف بنزاهة، ونبقى أوفياء لالتزاماتنا، ونبني الثقة من خلال التواصل الصادق والقرارات المسؤولة.',
-        },
-      },
-    ],
-  },
-  // Section 8: Our History & Ownership
-  historySection: {
-    tagline: {
-      en: 'OUR BACKGROUND',
-      ar: 'خلفيتنا وتاريخنا',
-    },
-    title: {
-      en: 'Our History & Ownership',
-      ar: 'تاريخنا وهيكلية الملكية',
-    },
-    description: {
-      en: 'Discover the foundations of our business, the expertise behind our journey, and the framework that supports our continued growth.',
-      ar: 'اكتشف أسس أعمالنا، والخبرة الكامنة وراء مسيرتنا، والإطار الذي يدعم نمونا المستمر.',
-    },
-    items: [
-      {
-        id: 'hist-1',
-        number: '01',
-        icon: 'History',
-        title: { en: 'Brief History', ar: 'نبذة تاريخية' },
-        description: {
-          en: 'Salama was established in 2020, with its headquarters in Baghdad, Iraq. The company specializes in administrative services and investment consultancy across insurance, healthcare, healthcare management, industry, construction, infrastructure, investment, and agriculture. Salama serves as a bridge between businesses and stakeholders, helping facilitate collaboration and achieve efficient, sustainable, and successful outcomes. In its early years, the company established partnerships with several major local and international businesses.',
-          ar: 'تأسست سلامة في عام 2020، ومقرها الرئيسي في بغداد، العراق. وتتخصص الشركة في الخدمات الإدارية والاستشارات الاستثمارية عبر التأمين والرعاية الصحية وإدارة الرعاية الصحية والصناعة والبناء والبنية التحتية والاستثمار والزراعة. وتعمل سلامة كجسر بين الشركات وأصحاب المصلحة، مما يساعد على تسهيل التعاون وتحقيق نتائج فعالة ومستدامة وناجحة.',
-        },
-      },
-      {
-        id: 'hist-2',
-        number: '02',
-        icon: 'Building2',
-        title: { en: 'Shareholding Structure', ar: 'هيكلية المساهمة والملكية' },
-        description: {
-          en: 'Salama\'s shareholding structure outlines the ownership framework behind the company and the interests represented in its business. For an accurate overview of shareholders, ownership percentages, and governance arrangements, refer to the company\'s official corporate documentation.',
-          ar: 'تحدد هيكلية المساهمة في سلامة إطار الملكية وراء الشركة والمصالح الممثلة في أعمالها. للحصول على نظرة دقيقة على المساهمين ونسب الملكية وترتيبات الحوكمة، يرجى الرجوع إلى الوثائق الرسمية للشركة.',
-        },
-      },
-    ],
-  },
-  // Section 9: Our Purpose
-  purposeSection: {
-    tagline: {
-      en: 'OUR PURPOSE',
-      ar: 'هدفنا وغايتنا',
-    },
-    title: {
-      en: 'Driving Progress Through Clear Objectives',
-      ar: 'دفع عجلة التقدم من خلال أهداف واضحة',
-    },
-    description: {
-      en: 'We partner with like-minded organizations to promote sustainability and develop practical solutions. By collaborating with communities, government bodies, and businesses, we bring together expertise, resources, and influence to create positive change, strengthen stakeholder relationships, and uphold ethical business practices.',
-      ar: 'نحن نتشارك مع المنظمات ذات التفكير المماثل لتعزيز الاستدامة وتطوير حلول عملية. من خلال التعاون مع المجتمعات والهيئات الحكومية والشركات، نجمع بين الخبرة والموارد والتأثير لإحداث تغيير إيجابي وتعزيز علاقات أصحاب المصلحة ودعم ممارسات الأعمال الأخلاقية.',
-    },
-    highlightTitle: {
-      en: 'Committed to Shared Progress',
-      ar: 'ملتزمون بالتقدم المشترك',
-    },
-    highlightDescription: {
-      en: 'We believe meaningful results come from responsible management, community engagement, and trusted client partnerships.',
-      ar: 'نحن نؤمن بأن النتائج ذات المغزى تأتي من الإدارة المسؤولة، والمشاركة المجتمعية، والشراكات الموثوقة مع العملاء.',
-    },
-    highlightIcon: 'Heart',
-    objectivesTagline: {
-      en: 'OUR PRIORITIES',
-      ar: 'أولوياتنا',
-    },
-    objectivesTitle: {
-      en: 'Our Objectives',
-      ar: 'أهدافنا',
-    },
-    objectives: [
-      {
-        id: 'obj-1',
-        number: '01',
-        icon: 'Target',
-        title: { en: 'Effective Project Management', ar: 'إدارة المشاريع الفعالة' },
-      },
-      {
-        id: 'obj-2',
-        number: '02',
-        icon: 'HandHeart',
-        title: { en: 'Contributing to Community Service', ar: 'المساهمة في خدمة المجتمع' },
-      },
-      {
-        id: 'obj-3',
-        number: '03',
-        icon: 'ShieldCheck',
-        title: { en: 'Becoming a Trusted Partner for Our Clients', ar: 'أن نصبح شريكاً موثوقاً لعملائنا' },
-      },
-    ],
-  },
-  // Section 10: Call to Action Banner
+  // Call to Action Banner
   bannerSection: {
     tagline: {
       en: "LET'S WORK TOGETHER",

@@ -263,7 +263,7 @@ export const DashboardPage: React.FC = () => {
               </h1>
 
               <p className="text-xs sm:text-sm text-white/60 max-w-2xl leading-relaxed">
-                Welcome to the Mobtaker Group Central Administration Portal. Monitor live quote requests, customer enquiries, and CMS updates.
+                Welcome to the Innovator Group Central Administration Portal. Monitor live quote requests, customer enquiries, and CMS updates.
               </p>
             </div>
 
