@@ -328,13 +328,13 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   // Format Display Full Name
   const getDisplayFullName = () => {
-    if (!userState) return "Administrator";
+    if (!userState) return "Innovator Admin";
     if (userState.fullName) return userState.fullName;
     const combined = `${userState.firstName || ""} ${userState.lastName || ""}`.trim();
     if (combined) return combined;
     if (userState.name) return userState.name;
     if (userState.email) return userState.email.split("@")[0];
-    return "Administrator";
+    return "Innovator Admin";
   };
 
   const displayName = getDisplayFullName();

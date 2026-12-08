@@ -439,7 +439,20 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       ...(res?.corporateOfficeSection || {}),
       locations:
         res?.corporateOfficeSection?.locations && res.corporateOfficeSection.locations.length > 0
-          ? res.corporateOfficeSection.locations
+          ? res.corporateOfficeSection.locations.map((loc) => ({
+              ...loc,
+              addressLine1: loc.addressLine1
+                ? {
+                    en: loc.addressLine1.en || '',
+                    ar: loc.addressLine1.ar || '',
+                  }
+                : loc.isPrimary
+                ? {
+                    en: res?.corporateOfficeSection?.addressLine1?.en || '',
+                    ar: res?.corporateOfficeSection?.addressLine1?.ar || '',
+                  }
+                : { en: '', ar: '' },
+            }))
           : initialCmsContactData.corporateOfficeSection.locations || [],
       workingHoursLabel: {
         en: res?.corporateOfficeSection?.workingHoursLabel?.en || initialCmsContactData.corporateOfficeSection.workingHoursLabel.en,
@@ -2374,6 +2387,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       id: `loc_${Date.now()}`,
       label: { en: 'Branch Office', ar: 'فرع المكتب' },
       name: { en: '', ar: '' },
+      addressLine1: { en: '', ar: '' },
       addressLine2: { en: '', ar: '' },
       cityCountry: { en: '', ar: '' },
       emailLabel: { en: 'Email Address', ar: 'البريد الإلكتروني' },
@@ -2414,7 +2428,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
   const handleContactLocationChange = (
     index: number,
-    field: 'label' | 'name' | 'addressLine2' | 'cityCountry' | 'emailLabel' | 'email' | 'phoneLabel' | 'phone',
+    field: 'label' | 'name' | 'addressLine1' | 'addressLine2' | 'cityCountry' | 'emailLabel' | 'email' | 'phoneLabel' | 'phone',
     langOrVal: string,
     val?: string
   ) => {
@@ -2426,6 +2440,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       if (
         field === 'label' ||
         field === 'name' ||
+        field === 'addressLine1' ||
         field === 'addressLine2' ||
         field === 'cityCountry' ||
         field === 'emailLabel' ||
@@ -2451,7 +2466,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           ...(isPrimary
             ? {
                 ...(field === 'label' ? { addressLabel: target.label } : {}),
-                ...(field === 'name' ? { addressLine1: target.name } : {}),
+                ...(field === 'addressLine1' ? { addressLine1: target.addressLine1 } : {}),
+                ...(field === 'name' && !target.addressLine1?.en && !target.addressLine1?.ar
+                  ? { addressLine1: target.name }
+                  : {}),
                 ...(field === 'addressLine2' ? { addressLine2: target.addressLine2 } : {}),
                 ...(field === 'cityCountry' ? { addressCityCountry: target.cityCountry } : {}),
                 ...(field === 'emailLabel' ? { emailLabel: target.emailLabel } : {}),
@@ -2480,7 +2498,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           ...(primaryLoc
             ? {
                 addressLabel: primaryLoc.label || prev.corporateOfficeSection.addressLabel,
-                addressLine1: primaryLoc.name || prev.corporateOfficeSection.addressLine1,
+                addressLine1:
+                  primaryLoc.addressLine1 && (primaryLoc.addressLine1.en || primaryLoc.addressLine1.ar)
+                    ? primaryLoc.addressLine1
+                    : primaryLoc.name || prev.corporateOfficeSection.addressLine1,
                 addressLine2: primaryLoc.addressLine2 || prev.corporateOfficeSection.addressLine2,
                 addressCityCountry: primaryLoc.cityCountry || prev.corporateOfficeSection.addressCityCountry,
                 emailLabel: primaryLoc.emailLabel || prev.corporateOfficeSection.emailLabel,
@@ -12118,6 +12139,16 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                       />
                                     </div>
                                     <div className="space-y-1">
+                                      <label className="text-[10px] font-semibold text-white/70">🇬🇧 Address Line 1</label>
+                                      <input
+                                        type="text"
+                                        value={loc.addressLine1?.en || ''}
+                                        onChange={(e) => handleContactLocationChange(idx, 'addressLine1', 'en', e.target.value)}
+                                        placeholder="Mobtaker Group Headquarters"
+                                        className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
                                       <label className="text-[10px] font-semibold text-white/70">🇬🇧 District / Area</label>
                                       <input
                                         type="text"
@@ -12158,6 +12189,17 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                         dir="rtl"
                                         value={loc.name?.ar || ''}
                                         onChange={(e) => handleContactLocationChange(idx, 'name', 'ar', e.target.value)}
+                                        placeholder="المقر الرئيسي لمجموعة مبتكر"
+                                        className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <label className="text-[10px] font-semibold text-[#F68E2D] block text-right">🇸🇦 السطر الأول للعنوان بالعربية</label>
+                                      <input
+                                        type="text"
+                                        dir="rtl"
+                                        value={loc.addressLine1?.ar || ''}
+                                        onChange={(e) => handleContactLocationChange(idx, 'addressLine1', 'ar', e.target.value)}
                                         placeholder="المقر الرئيسي لمجموعة مبتكر"
                                         className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
                                       />
@@ -16777,6 +16819,10 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                   </div>
                                   <div className="text-xs text-white/70 leading-relaxed">
                                     <p className="font-semibold text-white/90">{loc.name?.[previewLang]}</p>
+                                    {loc.addressLine1?.[previewLang] &&
+                                      loc.addressLine1[previewLang] !== loc.name?.[previewLang] && (
+                                        <p>{loc.addressLine1[previewLang]}</p>
+                                      )}
                                     {loc.addressLine2?.[previewLang] && <p>{loc.addressLine2[previewLang]}</p>}
                                     {loc.cityCountry?.[previewLang] && <p>{loc.cityCountry[previewLang]}</p>}
                                   </div>

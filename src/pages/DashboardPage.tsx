@@ -70,12 +70,12 @@ export const DashboardPage: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [userName] = useState<string>(() => {
     const user = getStoredUserData();
-    if (!user) return 'Administrator';
+    if (!user) return 'Innovator Admin';
     const name =
       user.fullName ||
       user.name ||
       (user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : '');
-    return name || 'Administrator';
+    return name || 'Innovator Admin';
   });
 
   const loadDashboardData = useCallback(async (silent = false) => {

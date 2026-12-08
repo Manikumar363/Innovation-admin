@@ -85,10 +85,26 @@ export const getStoredUserData = (): StoredUser | null => {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
+    let dirty = false;
     if (parsed && parsed.email && (parsed.email.includes('aega') || parsed.email.includes('innovation.com'))) {
       parsed.email = 'admin@mobtakergroup.com';
-      parsed.name = 'Mobtaker Administrator';
-      parsed.fullName = 'Mobtaker Administrator';
+      parsed.name = 'Innovator Admin';
+      parsed.fullName = 'Innovator Admin';
+      parsed.firstName = 'Innovator';
+      parsed.lastName = 'Admin';
+      dirty = true;
+    }
+    if (
+      parsed &&
+      (parsed.name === 'Mobtaker Administrator' || parsed.fullName === 'Mobtaker Administrator')
+    ) {
+      parsed.name = 'Innovator Admin';
+      parsed.fullName = 'Innovator Admin';
+      if (parsed.firstName === 'Mobtaker') parsed.firstName = 'Innovator';
+      if (!parsed.lastName) parsed.lastName = 'Admin';
+      dirty = true;
+    }
+    if (dirty) {
       localStorage.setItem(USER_KEY, JSON.stringify(parsed));
     }
     return parsed;
@@ -108,9 +124,9 @@ const DEMO_ACCOUNTS: Record<string, { pass: string; user: StoredUser }> = {
     pass: 'admin123',
     user: {
       id: 'admin_01',
-      name: 'Mobtaker Administrator',
-      fullName: 'Mobtaker Administrator',
-      firstName: 'Mobtaker',
+      name: 'Innovator Admin',
+      fullName: 'Innovator Admin',
+      firstName: 'Innovator',
       lastName: 'Admin',
       email: 'admin@mobtakergroup.com',
       role: 'admin',
@@ -136,9 +152,9 @@ const DEMO_ACCOUNTS: Record<string, { pass: string; user: StoredUser }> = {
     pass: 'admin123',
     user: {
       id: 'admin_03',
-      name: 'Mobtaker Administrator',
-      fullName: 'Mobtaker Administrator',
-      firstName: 'Mobtaker',
+      name: 'Innovator Admin',
+      fullName: 'Innovator Admin',
+      firstName: 'Innovator',
       lastName: 'Admin',
       email: 'admin@mobtaker.com',
       role: 'admin',
@@ -195,8 +211,8 @@ export const login = async (data: LoginParams): Promise<LoginResult> => {
     const token = `mobtaker_jwt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const user: StoredUser = {
       id: `usr_${Date.now()}`,
-      name: capitalizedName || 'Mobtaker Administrator',
-      fullName: capitalizedName || 'Mobtaker Administrator',
+      name: capitalizedName || 'Innovator Admin',
+      fullName: capitalizedName || 'Innovator Admin',
       email: email,
       role: data.role || 'admin',
       businessType: 'b2b',
@@ -219,7 +235,7 @@ export const continueWithGoogle = async (data?: GoogleAuthParams): Promise<Login
   try {
     const payload = data || {
       email: 'admin@mobtakergroup.com',
-      fullName: 'Mobtaker Administrator',
+      fullName: 'Innovator Admin',
       googleId: 'google_admin_' + Date.now(),
       role: 'admin',
     };
@@ -239,8 +255,8 @@ export const continueWithGoogle = async (data?: GoogleAuthParams): Promise<Login
           token: json.token,
           user: {
             id: json.user?.id || json.user?._id,
-            name: json.user?.fullName || json.user?.name || 'Mobtaker Administrator',
-            fullName: json.user?.fullName || json.user?.name || 'Mobtaker Administrator',
+            name: json.user?.fullName || json.user?.name || 'Innovator Admin',
+            fullName: json.user?.fullName || json.user?.name || 'Innovator Admin',
             email: json.user?.email || payload.email,
             role: json.user?.role || 'admin',
             profileImage: json.user?.avatar || payload.avatar || payload.picture,

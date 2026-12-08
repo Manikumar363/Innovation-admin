@@ -8,7 +8,7 @@ const DEMO_USERS: Record<string, { password: string; user: User }> = {
     password: 'admin123',
     user: {
       id: 'usr_001',
-      name: 'Mobtaker Administrator',
+      name: 'Innovator Admin',
       email: 'admin@mobtakergroup.com',
       role: 'Super Admin',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
@@ -34,7 +34,7 @@ const DEMO_USERS: Record<string, { password: string; user: User }> = {
     password: 'admin123',
     user: {
       id: 'usr_003',
-      name: 'Mobtaker Administrator',
+      name: 'Innovator Admin',
       email: 'admin@mobtaker.com',
       role: 'Super Admin',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
@@ -95,7 +95,11 @@ export const authService = {
     try {
       const stored = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
       if (!stored) return null;
-      return JSON.parse(stored) as AuthResponse;
+      const parsed = JSON.parse(stored) as AuthResponse;
+      if (parsed?.user?.name === 'Mobtaker Administrator') {
+        parsed.user.name = 'Innovator Admin';
+      }
+      return parsed;
     } catch {
       return null;
     }
