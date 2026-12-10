@@ -1398,11 +1398,11 @@ export interface AboutLeaderItem {
   name: BilingualText;
   role: BilingualText;
   image: string;
+  points: AboutPointItem[];
 }
 
 export interface AboutLeadershipSection {
   tagline: BilingualText;
-  points: AboutPointItem[];
   leaders: AboutLeaderItem[];
 }
 
@@ -3860,23 +3860,6 @@ export const initialCmsAboutData: CmsAboutData = {
       en: 'OUR LEADERSHIP',
       ar: 'قيادتنا',
     },
-    points: [
-      {
-        id: 'lead-pt-1',
-        en: 'Businessman and expert',
-        ar: 'رجل أعمال وخبير',
-      },
-      {
-        id: 'lead-pt-2',
-        en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
-        ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
-      },
-      {
-        id: 'lead-pt-3',
-        en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
-        ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
-      },
-    ],
     leaders: [
       {
         id: 'leader-1',
@@ -3889,6 +3872,23 @@ export const initialCmsAboutData: CmsAboutData = {
           ar: 'المؤسس والرئيس التنفيذي',
         },
         image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+        points: [
+          {
+            id: 'lead-pt-1',
+            en: 'Businessman and expert',
+            ar: 'رجل أعمال وخبير',
+          },
+          {
+            id: 'lead-pt-2',
+            en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+            ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+          },
+          {
+            id: 'lead-pt-3',
+            en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+            ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+          },
+        ],
       },
     ],
   },
