@@ -79,20 +79,20 @@ const ensureShopDefaults = (res?: Partial<CmsShopData>): CmsShopData => ({
         Array.isArray(prod.images) && prod.images.length > 0
           ? prod.images
           : prod.image
-          ? [prod.image]
-          : [];
+            ? [prod.image]
+            : [];
       const cats =
         Array.isArray(prod.categories) && prod.categories.length > 0
           ? prod.categories
           : prod.category
-          ? [prod.category]
-          : [];
+            ? [prod.category]
+            : [];
       const certs =
         Array.isArray(prod.certifications) && prod.certifications.length > 0
           ? prod.certifications
           : Array.isArray(prod.badges)
-          ? prod.badges.map((b) => b.en).filter(Boolean)
-          : [];
+            ? prod.badges.map((b) => b.en).filter(Boolean)
+            : [];
       return {
         ...prod,
         slug: prod.slug || '',
@@ -142,7 +142,7 @@ export const ShopPage: React.FC = () => {
   const [isFilteringPreview, setIsFilteringPreview] = useState<boolean>(false);
 
   useEffect(() => {
-    document.title = 'Shop & Products | Mobtaker Group Admin';
+    document.title = 'Shop & Products | Innovator Group Admin';
     let isMounted = true;
     (async () => {
       try {
@@ -227,11 +227,11 @@ export const ShopPage: React.FC = () => {
       modalMode === 'add'
         ? [...existing, savedProduct]
         : existing.map((p) =>
-            (p.id && savedProduct.id && p.id === savedProduct.id) ||
+          (p.id && savedProduct.id && p.id === savedProduct.id) ||
             (p.slug && savedProduct.slug && p.slug === savedProduct.slug)
-              ? savedProduct
-              : p
-          );
+            ? savedProduct
+            : p
+        );
 
     const nextShopData: CmsShopData = {
       ...shopData,
@@ -339,22 +339,20 @@ export const ShopPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveLangTab('en')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                  activeLangTab === 'en'
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${activeLangTab === 'en'
                     ? 'bg-[#F68E2D] text-white shadow'
                     : 'text-white/70 hover:text-white'
-                }`}
+                  }`}
               >
                 🇬🇧 EN
               </button>
               <button
                 type="button"
                 onClick={() => setActiveLangTab('ar')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                  activeLangTab === 'ar'
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${activeLangTab === 'ar'
                     ? 'bg-[#F68E2D] text-white shadow'
                     : 'text-white/70 hover:text-white'
-                }`}
+                  }`}
               >
                 🇸🇦 AR
               </button>
@@ -449,9 +447,8 @@ export const ShopPage: React.FC = () => {
                     },
                   }))
                 }
-                className={`w-full px-3 py-2 text-xs rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] ${
-                  activeLangTab === 'ar' ? 'text-right' : ''
-                }`}
+                className={`w-full px-3 py-2 text-xs rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] ${activeLangTab === 'ar' ? 'text-right' : ''
+                  }`}
               />
             </div>
 
@@ -475,9 +472,8 @@ export const ShopPage: React.FC = () => {
                     },
                   }))
                 }
-                className={`w-full px-3 py-2 text-xs rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] ${
-                  activeLangTab === 'ar' ? 'text-right' : ''
-                }`}
+                className={`w-full px-3 py-2 text-xs rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[#F68E2D] ${activeLangTab === 'ar' ? 'text-right' : ''
+                  }`}
               />
             </div>
           </CardContent>
@@ -493,11 +489,10 @@ export const ShopPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setDivisionFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                divisionFilter === 'all'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${divisionFilter === 'all'
                   ? 'bg-[#F68E2D] text-white shadow'
                   : 'bg-white/5 text-white/70 hover:text-white'
-              }`}
+                }`}
             >
               All ({allProducts.length})
             </button>
@@ -506,11 +501,10 @@ export const ShopPage: React.FC = () => {
                 key={div}
                 type="button"
                 onClick={() => setDivisionFilter(div)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  divisionFilter.toLowerCase() === div.toLowerCase()
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${divisionFilter.toLowerCase() === div.toLowerCase()
                     ? 'bg-[#F68E2D] text-white shadow'
                     : 'bg-white/5 text-white/70 hover:text-white'
-                }`}
+                  }`}
               >
                 {div} ({countByDivision(div)})
               </button>
@@ -661,24 +655,24 @@ export const ShopPage: React.FC = () => {
                       product.mohRegistrationNo ||
                       product.genericName ||
                       product.dosageFormStrength) && (
-                      <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-[10px] text-purple-200 space-y-0.5 mt-1">
-                        <div className="font-bold flex items-center justify-between gap-1 text-purple-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Pill className="w-3 h-3" /> Pharma Details
-                          </span>
-                          <span className="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-400/30 text-[9px]">
-                            isPharmaceutical: {product.isPharmaceutical ? 'true' : 'false'}
-                          </span>
+                        <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-[10px] text-purple-200 space-y-0.5 mt-1">
+                          <div className="font-bold flex items-center justify-between gap-1 text-purple-300">
+                            <span className="inline-flex items-center gap-1">
+                              <Pill className="w-3 h-3" /> Pharma Details
+                            </span>
+                            <span className="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-400/30 text-[9px]">
+                              isPharmaceutical: {product.isPharmaceutical ? 'true' : 'false'}
+                            </span>
+                          </div>
+                          {product.mohRegistrationNo && (
+                            <div>MOH Reg: {product.mohRegistrationNo}</div>
+                          )}
+                          {product.genericName && <div>Generic: {product.genericName}</div>}
+                          {product.dosageFormStrength && (
+                            <div>Dosage: {product.dosageFormStrength}</div>
+                          )}
                         </div>
-                        {product.mohRegistrationNo && (
-                          <div>MOH Reg: {product.mohRegistrationNo}</div>
-                        )}
-                        {product.genericName && <div>Generic: {product.genericName}</div>}
-                        {product.dosageFormStrength && (
-                          <div>Dosage: {product.dosageFormStrength}</div>
-                        )}
-                      </div>
-                    )}
+                      )}
                   </div>
                 </div>
 
@@ -745,18 +739,16 @@ export const ShopPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewLang('en')}
-                  className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-                    previewLang === 'en' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
-                  }`}
+                  className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${previewLang === 'en' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
+                    }`}
                 >
                   EN
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewLang('ar')}
-                  className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-                    previewLang === 'ar' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
-                  }`}
+                  className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${previewLang === 'ar' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
+                    }`}
                 >
                   AR
                 </button>
@@ -766,18 +758,16 @@ export const ShopPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
-                  className={`p-1.5 rounded cursor-pointer ${
-                    previewDevice === 'desktop' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
-                  }`}
+                  className={`p-1.5 rounded cursor-pointer ${previewDevice === 'desktop' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
+                    }`}
                 >
                   <Monitor className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
-                  className={`p-1.5 rounded cursor-pointer ${
-                    previewDevice === 'mobile' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
-                  }`}
+                  className={`p-1.5 rounded cursor-pointer ${previewDevice === 'mobile' ? 'bg-[#F68E2D] text-white' : 'text-white/60'
+                    }`}
                 >
                   <Smartphone className="w-3.5 h-3.5" />
                 </button>
@@ -795,9 +785,8 @@ export const ShopPage: React.FC = () => {
 
           <div className="flex-1 overflow-y-auto p-6 flex justify-center">
             <div
-              className={`w-full transition-all ${
-                previewDevice === 'mobile' ? 'max-w-md' : 'max-w-6xl'
-              } space-y-6`}
+              className={`w-full transition-all ${previewDevice === 'mobile' ? 'max-w-md' : 'max-w-6xl'
+                } space-y-6`}
               dir={previewLang === 'ar' ? 'rtl' : 'ltr'}
             >
               <div className="space-y-2">
@@ -814,11 +803,10 @@ export const ShopPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewDivisionFilter('all')}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    previewDivisionFilter === 'all'
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${previewDivisionFilter === 'all'
                       ? 'bg-[#F68E2D] text-white shadow'
                       : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
-                  }`}
+                    }`}
                 >
                   {previewLang === 'ar' ? 'كل الأقسام' : 'All Divisions'}
                 </button>
@@ -827,11 +815,10 @@ export const ShopPage: React.FC = () => {
                     key={div}
                     type="button"
                     onClick={() => setPreviewDivisionFilter(div)}
-                    className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      previewDivisionFilter.toLowerCase() === div.toLowerCase()
+                    className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${previewDivisionFilter.toLowerCase() === div.toLowerCase()
                         ? 'bg-[#F68E2D] text-white shadow'
                         : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
-                    }`}
+                      }`}
                   >
                     {div}
                   </button>

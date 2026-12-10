@@ -15,7 +15,7 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "Mobtaker Group - Sign In";
+    document.title = "Innovator Group - Sign In";
 
     // Purge legacy aega keys from browser storage
     localStorage.removeItem("aega_remember_email");
@@ -150,25 +150,28 @@ export const LoginPage: React.FC = () => {
 
       {/* Brand Logo & Title */}
       <div className="relative z-10 flex flex-col items-center mb-8">
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex flex-row items-center gap-3 mb-2">
           <img
-            src="/logo/Innovation Logo.png"
+            src="/logo/Innovation-logo1.png"
             alt="Mobtaker Logo"
             className="w-78 h-18 brightness-125"
             onError={(e) => {
               e.currentTarget.style.display = "none";
             }}
           />
+          <span className="text-lg font-semibold tracking-wide text-white">
+            INNOVATOR GROUP
+          </span>
         </div>
         <h1 className="text-3xl sm:text-2xl md:text-3xl font-bold tracking-wider text-white/80 uppercase text-center">
           SIGN IN
         </h1>
-        <p className="text-xs text-white/50 mt-1">Mobtaker Group Administration Portal</p>
+        <p className="text-xs text-white/50 mt-1">Innovator Group Administration Portal</p>
       </div>
 
       {/* Main Card */}
       <div className="relative z-10 w-full max-w-[500px] bg-[#14112E] border border-white/10 rounded-2xl p-6 sm:p-10 shadow-2xl shadow-black/50">
-        
+
         {/* Continue with Google Button */}
         <button
           type="button"
@@ -281,7 +284,7 @@ export const LoginPage: React.FC = () => {
           {/* Mobtaker Test Accounts Helper */}
           <div className="pt-4 border-t border-white/10 text-center space-y-2">
             <p className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">
-              Mobtaker Test Credentials
+              Innovator Test Credentials
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               <button

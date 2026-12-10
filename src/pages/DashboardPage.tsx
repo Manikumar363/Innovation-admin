@@ -197,7 +197,7 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.title = 'Mobtaker Group Admin panel';
+    document.title = 'Innovator Group Admin panel';
     const timer = setTimeout(() => {
       loadDashboardData();
     }, 0);

@@ -358,15 +358,18 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     <>
       {/* Logo */}
       <div className="p-4 flex items-center justify-between border-b border-white/5">
-        <Link to="/dashboard" className="flex items-center gap-2">
+        <Link to="/dashboard" className="flex flex-row items-center gap-2">
           <img
-            src="/logo/Innovation Logo.png"
+            src="/logo/Innovation-logo1.png"
             alt="Mobtaker Logo"
             className="ml-1 w-41 h-auto brightness-125"
             onError={(e) => {
               e.currentTarget.style.display = "none";
             }}
           />
+          <span className="text-lg font-semibold tracking-wide text-white">
+            INNOVATOR GROUP
+          </span>
         </Link>
       </div>
 
@@ -394,16 +397,14 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               <li key={item.label}>
                 <Link
                   to={item.href}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition-all ${
-                    isActive
-                      ? "bg-[#F68E2D] text-white font-semibold shadow-md shadow-[#F68E2D]/20"
-                      : "text-white/80 hover:bg-[#F68E2D]/80 hover:text-white"
-                  }`}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition-all ${isActive
+                    ? "bg-[#F68E2D] text-white font-semibold shadow-md shadow-[#F68E2D]/20"
+                    : "text-white/80 hover:bg-[#F68E2D]/80 hover:text-white"
+                    }`}
                 >
                   <span
-                    className={`w-5 h-5 flex items-center justify-center shrink-0 ${
-                      isActive ? "text-white" : "text-white/80"
-                    }`}
+                    className={`w-5 h-5 flex items-center justify-center shrink-0 ${isActive ? "text-white" : "text-white/80"
+                      }`}
                   >
                     <Icon />
                   </span>
@@ -445,9 +446,8 @@ export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
       {/* Mobile Drawer Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#14112E] text-white flex flex-col h-full overflow-y-auto transition-transform duration-300 ease-in-out md:hidden ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#14112E] text-white flex flex-col h-full overflow-y-auto transition-transform duration-300 ease-in-out md:hidden ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         {renderSidebarContent()}
       </div>

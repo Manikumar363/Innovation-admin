@@ -785,6 +785,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     leadershipSection: {
       ...initialCmsAboutData.leadershipSection,
       ...(res?.leadershipSection || {}),
+      points:
+        Array.isArray(res?.leadershipSection?.points) &&
+        res.leadershipSection.points.length > 0
+          ? res.leadershipSection.points
+          : initialCmsAboutData.leadershipSection.points,
       leaders: res?.leadershipSection?.leaders && res.leadershipSection.leaders.length > 0
         ? res.leadershipSection.leaders
         : initialCmsAboutData.leadershipSection.leaders,
@@ -792,9 +797,21 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     managementSection: {
       ...initialCmsAboutData.managementSection,
       ...(res?.managementSection || {}),
-      divisions: res?.managementSection?.divisions && res.managementSection.divisions.length > 0
-        ? res.managementSection.divisions
-        : initialCmsAboutData.managementSection.divisions,
+      divisions:
+        res?.managementSection?.divisions && res.managementSection.divisions.length > 0
+          ? res.managementSection.divisions.map((div) => ({
+              ...div,
+              members: Array.isArray(div.members)
+                ? div.members.map((m) => ({
+                    ...m,
+                    specification: {
+                      en: m.specification?.en || '',
+                      ar: m.specification?.ar || '',
+                    },
+                  }))
+                : [],
+            }))
+          : initialCmsAboutData.managementSection.divisions,
     },
     bannerSection: {
       ...initialCmsAboutData.bannerSection,
@@ -2922,6 +2939,48 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
     });
   };
 
+  const handleAddLeadershipPoint = () => {
+    const newPoint: AboutPointItem = {
+      id: `lead-pt-${Date.now()}`,
+      en: '',
+      ar: '',
+    };
+    setAboutData((prev) => ({
+      ...prev,
+      leadershipSection: {
+        ...prev.leadershipSection,
+        points: [...(prev.leadershipSection?.points || []), newPoint],
+      },
+    }));
+  };
+
+  const handleRemoveLeadershipPoint = (index: number) => {
+    setAboutData((prev) => ({
+      ...prev,
+      leadershipSection: {
+        ...prev.leadershipSection,
+        points: (prev.leadershipSection?.points || []).filter((_, i) => i !== index),
+      },
+    }));
+  };
+
+  const handleLeadershipPointChange = (index: number, lang: 'en' | 'ar', val: string) => {
+    setAboutData((prev) => {
+      const list = [...(prev.leadershipSection?.points || [])];
+      list[index] = {
+        ...(list[index] || { en: '', ar: '' }),
+        [lang]: val,
+      };
+      return {
+        ...prev,
+        leadershipSection: {
+          ...prev.leadershipSection,
+          points: list,
+        },
+      };
+    });
+  };
+
   // Section 6: Management Team Handlers
   const handleAddDivision = () => {
     const newDiv: AboutManagementDivision = {
@@ -2991,6 +3050,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       id: `member-${Date.now()}`,
       name: { en: '', ar: '' },
       role: { en: '', ar: '' },
+      specification: { en: '', ar: '' },
       image: '',
     };
     setAboutData((prev) => {
@@ -3030,18 +3090,18 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
   const handleDivisionMemberChange = (
     dIdx: number,
     mIdx: number,
-    field: 'name' | 'role' | 'image',
+    field: 'name' | 'role' | 'specification' | 'image',
     langOrVal: string,
     val?: string
   ) => {
     setAboutData((prev) => {
       const list = [...(prev.managementSection?.divisions || [])];
       const members = [...(list[dIdx].members || [])];
-      if (field === 'name' || field === 'role') {
+      if (field === 'name' || field === 'role' || field === 'specification') {
         members[mIdx] = {
           ...members[mIdx],
           [field]: {
-            ...members[mIdx][field],
+            ...(members[mIdx][field] || { en: '', ar: '' }),
             [langOrVal as 'en' | 'ar']: val || '',
           },
         };
@@ -4092,7 +4152,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           </span>
                         </div>
                         <p className="text-[11px] text-white/50">
-                          Executive leadership profiles ({aboutData.leadershipSection?.leaders?.length || 0} leaders)
+                          Executive leadership profiles ({aboutData.leadershipSection?.leaders?.length || 0} leaders) &amp; {aboutData.leadershipSection?.points?.length || 0} key points
                         </p>
                       </div>
                     </div>
@@ -8493,19 +8553,30 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             Section 5: Our Leadership
                           </CardTitle>
                           <p className="text-xs text-white/50">
-                            Tagline, title, description, and executive leadership profiles
+                            Tagline, leadership points, and executive leadership profiles
                           </p>
                         </div>
                       </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddLeader}
-                        size="sm"
-                        className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Leader
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          onClick={handleAddLeadershipPoint}
+                          size="sm"
+                          className="bg-[#F68E2D] hover:bg-[#e28124] text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Point
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={handleAddLeader}
+                          size="sm"
+                          className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Leader
+                        </Button>
+                      </div>
                     </CardHeader>
 
                     <CardContent className="p-6 space-y-6">
@@ -8551,87 +8622,61 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         )}
                       </div>
 
-                      {/* Main Title */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Main Title ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <input
-                            type="text"
-                            value={aboutData.leadershipSection.title.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                leadershipSection: {
-                                  ...aboutData.leadershipSection,
-                                  title: { ...aboutData.leadershipSection.title, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. The People Behind Our Progress"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D]"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <input
-                            type="text"
-                            dir="rtl"
-                            value={aboutData.leadershipSection.title.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                leadershipSection: {
-                                  ...aboutData.leadershipSection,
-                                  title: { ...aboutData.leadershipSection.title, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: الأشخاص الذين يقودون تقدمنا"
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] text-right"
-                          />
-                        )}
-                      </div>
+                      {/* Leadership Points */}
+                      <div className="space-y-3 pt-2 border-t border-white/10">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+                            Leadership Points ({aboutData.leadershipSection?.points?.length || 0}) —{' '}
+                            {activeLangTab === 'en' ? 'English' : 'Arabic'}
+                          </label>
+                          <button
+                            type="button"
+                            onClick={handleAddLeadershipPoint}
+                            className="text-xs px-2.5 py-1 rounded-lg bg-[#F68E2D]/15 hover:bg-[#F68E2D]/25 text-[#F68E2D] border border-[#F68E2D]/30 font-semibold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" /> Add Point
+                          </button>
+                        </div>
 
-                      {/* Description */}
-                      <div>
-                        <label className="text-xs font-medium text-white/80 block mb-1">
-                          Description ({activeLangTab === 'en' ? 'English' : 'Arabic'})
-                        </label>
-                        {activeLangTab === 'en' && (
-                          <textarea
-                            rows={3}
-                            value={aboutData.leadershipSection.description.en}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                leadershipSection: {
-                                  ...aboutData.leadershipSection,
-                                  description: { ...aboutData.leadershipSection.description, en: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="e.g. Meet the leadership and teams working together to deliver quality..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none"
-                          />
-                        )}
-                        {activeLangTab === 'ar' && (
-                          <textarea
-                            rows={3}
-                            dir="rtl"
-                            value={aboutData.leadershipSection.description.ar}
-                            onChange={(e) =>
-                              setAboutData({
-                                ...aboutData,
-                                leadershipSection: {
-                                  ...aboutData.leadershipSection,
-                                  description: { ...aboutData.leadershipSection.description, ar: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="مثال: تعرف على القيادة والفرق التي تعمل معاً لتقديم الجودة..."
-                            className="w-full px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#F68E2D] resize-none text-right"
-                          />
+                        {(aboutData.leadershipSection?.points || []).length === 0 ? (
+                          <div className="text-xs text-white/45 p-4 rounded-xl bg-black/25 border border-dashed border-white/10 text-center">
+                            No leadership points added yet. Click &quot;Add Point&quot; to add content.
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {(aboutData.leadershipSection?.points || []).map((pt, pIdx) => (
+                              <div
+                                key={pt.id || `lead-pt-${pIdx}`}
+                                className="flex items-start gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10"
+                              >
+                                <span className="w-6 h-6 rounded-md bg-red-500/15 text-red-400 text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">
+                                  •
+                                </span>
+                                <textarea
+                                  rows={2}
+                                  dir={activeLangTab === 'ar' ? 'rtl' : 'ltr'}
+                                  value={pt[activeLangTab] || ''}
+                                  onChange={(e) => handleLeadershipPointChange(pIdx, activeLangTab, e.target.value)}
+                                  placeholder={
+                                    activeLangTab === 'ar'
+                                      ? 'أدخل نقطة عن القيادة...'
+                                      : 'Enter leadership point (e.g. Businessman and expert)...'
+                                  }
+                                  className={`flex-1 min-w-0 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 text-xs focus:outline-none focus:border-[#F68E2D] resize-none ${
+                                    activeLangTab === 'ar' ? 'text-right' : ''
+                                  }`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveLeadershipPoint(pIdx)}
+                                  className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0 mt-1"
+                                  title="Remove point"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
 
@@ -9055,6 +9100,32 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                             value={member.role.ar}
                                             onChange={(e) => handleDivisionMemberChange(dIdx, mIdx, 'role', 'ar', e.target.value)}
                                             placeholder="مثال: المدير العام"
+                                            className="w-full px-2.5 py-1 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
+                                          />
+                                        )}
+                                      </div>
+
+                                      {/* Member Specification */}
+                                      <div>
+                                        <label className="text-[10px] text-white/50 block mb-1">
+                                          Specification ({activeLangTab === 'en' ? 'English' : 'Arabic'})
+                                        </label>
+                                        {activeLangTab === 'en' && (
+                                          <input
+                                            type="text"
+                                            value={member.specification?.en || ''}
+                                            onChange={(e) => handleDivisionMemberChange(dIdx, mIdx, 'specification', 'en', e.target.value)}
+                                            placeholder="e.g. MBA"
+                                            className="w-full px-2.5 py-1 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
+                                          />
+                                        )}
+                                        {activeLangTab === 'ar' && (
+                                          <input
+                                            type="text"
+                                            dir="rtl"
+                                            value={member.specification?.ar || ''}
+                                            onChange={(e) => handleDivisionMemberChange(dIdx, mIdx, 'specification', 'ar', e.target.value)}
+                                            placeholder="مثال: ماجستير إدارة الأعمال (MBA)"
                                             className="w-full px-2.5 py-1 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D] text-right"
                                           />
                                         )}
@@ -15769,18 +15840,21 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                   {/* SECTION 5: OUR LEADERSHIP (IMAGE 6) */}
                   <div className="space-y-8 pt-10 border-t border-white/10 text-center">
-                    <div className="space-y-2 max-w-2xl mx-auto">
+                    <div className="space-y-4 max-w-2xl mx-auto">
                       <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-widest">
                         <span className="w-5 h-[2px] bg-red-500" />
                         {aboutData.leadershipSection?.tagline?.[previewLang] || 'OUR LEADERSHIP'}
                         <span className="w-5 h-[2px] bg-red-500" />
                       </div>
-                      <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                        {aboutData.leadershipSection?.title?.[previewLang] || 'The People Behind Our Progress'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-white/60 leading-relaxed">
-                        {aboutData.leadershipSection?.description?.[previewLang]}
-                      </p>
+                      {(aboutData.leadershipSection?.points || []).length > 0 && (
+                        <ul className="space-y-2 text-xs sm:text-sm text-white/80 list-disc pl-5 text-left inline-block">
+                          {(aboutData.leadershipSection?.points || []).map((pt, idx) => (
+                            <li key={pt.id || idx} className="leading-relaxed">
+                              {pt[previewLang] || pt.en}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-6">
@@ -15888,6 +15962,11 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                     <p className="text-[11px] text-white/50 truncate">
                                       {member.role?.[previewLang]}
                                     </p>
+                                    {member.specification?.[previewLang] && (
+                                      <p className="text-[10px] text-[#F68E2D] font-medium truncate">
+                                        {member.specification[previewLang]}
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
                               ))}

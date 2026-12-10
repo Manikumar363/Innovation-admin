@@ -1402,8 +1402,7 @@ export interface AboutLeaderItem {
 
 export interface AboutLeadershipSection {
   tagline: BilingualText;
-  title: BilingualText;
-  description: BilingualText;
+  points: AboutPointItem[];
   leaders: AboutLeaderItem[];
 }
 
@@ -1412,6 +1411,7 @@ export interface AboutManagementMember {
   id?: string;
   name: BilingualText;
   role: BilingualText;
+  specification?: BilingualText;
   image: string;
 }
 
@@ -3860,14 +3860,23 @@ export const initialCmsAboutData: CmsAboutData = {
       en: 'OUR LEADERSHIP',
       ar: 'قيادتنا',
     },
-    title: {
-      en: 'The People Behind Our Progress',
-      ar: 'الأشخاص وراء تقدمنا',
-    },
-    description: {
-      en: 'Meet the leadership and teams working together to deliver quality, innovation, and lasting value across our group.',
-      ar: 'تعرف على القيادة وفرق العمل التي تعمل معاً لتقديم الجودة والابتكار وقيمة دائمة عبر مجموعتنا.',
-    },
+    points: [
+      {
+        id: 'lead-pt-1',
+        en: 'Businessman and expert',
+        ar: 'رجل أعمال وخبير',
+      },
+      {
+        id: 'lead-pt-2',
+        en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+        ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+      },
+      {
+        id: 'lead-pt-3',
+        en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+        ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+      },
+    ],
     leaders: [
       {
         id: 'leader-1',
@@ -3920,12 +3929,14 @@ export const initialCmsAboutData: CmsAboutData = {
             id: 'member-1-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-1-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
@@ -3952,12 +3963,14 @@ export const initialCmsAboutData: CmsAboutData = {
             id: 'member-2-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-2-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
@@ -3984,12 +3997,14 @@ export const initialCmsAboutData: CmsAboutData = {
             id: 'member-3-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-3-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
