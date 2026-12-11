@@ -35,16 +35,17 @@ export interface ExcelImportParseResult {
  * J: Full description (EN)
  * K: Key specifications (EN) (one per line)
  * L: Certifications (CE / FDA / ISO / other)
- * M: Product type *
- * N: Price (USD) — Fixed Price only
- * O: Verification required? *
- * P: MOH registration no. (pharma only)
- * Q: Generic name (pharma only)
- * R: Dosage form / strength (pharma only)
- * S: Warranty / after-sales (EN)
- * T: Image file names (comma separated) *
- * U: Datasheet file name
- * V: Notes
+ * M: Product type (Medicine / Medical device / Supplies)
+ * N: Pricing type *
+ * O: Price (USD) — Fixed Price only
+ * P: Verification required? *
+ * Q: MOH registration no. (pharma only)
+ * R: Generic name (pharma only)
+ * S: Dosage form / strength (pharma only)
+ * T: Warranty / after-sales (EN)
+ * U: Image file names (comma separated) *
+ * V: Datasheet file name
+ * W: Notes
  */
 export const OFFICIAL_EXCEL_COLUMNS = {
   SKU: 'SKU *',
@@ -59,7 +60,8 @@ export const OFFICIAL_EXCEL_COLUMNS = {
   FULL_DESC_EN: 'Full description (EN)',
   KEY_SPECS_EN: 'Key specifications (EN) (one per line)',
   CERTIFICATIONS: 'Certifications (CE / FDA / ISO / other)',
-  PRODUCT_TYPE: 'Product type *',
+  PRODUCT_TYPE: 'Product type',
+  PRICING_TYPE: 'Pricing type *',
   PRICE_USD: 'Price (USD) — Fixed Price only',
   VERIFICATION_REQUIRED: 'Verification required? *',
   MOH_REG_NO: 'MOH registration no. (pharma only)',
@@ -249,7 +251,8 @@ export const downloadShopProductsExcelTemplate = (options?: { withSampleData?: b
       [OFFICIAL_EXCEL_COLUMNS.KEY_SPECS_EN]:
         'Display: 15.6" TFT LCD\nParameters: ECG, SpO2, NIBP, RESP, TEMP\nPower Supply: AC 100~240V, 50/60Hz\nDimensions: 380 x 280 x 180 mm\nWeight: 6.5 kg',
       [OFFICIAL_EXCEL_COLUMNS.CERTIFICATIONS]: 'CE Certified, FDA Registered, ISO 13485',
-      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Quote Only',
+      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Medical device',
+      [OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE]: 'Quote Only',
       [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: '',
       [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: 'Yes',
       [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: 'MOH-MED-2024-8842',
@@ -278,7 +281,8 @@ export const downloadShopProductsExcelTemplate = (options?: { withSampleData?: b
       [OFFICIAL_EXCEL_COLUMNS.KEY_SPECS_EN]:
         'Display: 21.5" Full HD LED\nImaging Modes: B, M, Color Doppler, PW, CW\nProbe Ports: 4 Active Ports\nPower Supply: AC 100~240V, 50/60Hz\nWeight: 75 kg',
       [OFFICIAL_EXCEL_COLUMNS.CERTIFICATIONS]: 'CE Certified, ISO 9001, ISO 13485',
-      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Quote Only',
+      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Medical device',
+      [OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE]: 'Quote Only',
       [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: '',
       [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: 'Yes',
       [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: 'MOH-MED-2023-1120',
@@ -306,7 +310,8 @@ export const downloadShopProductsExcelTemplate = (options?: { withSampleData?: b
     [OFFICIAL_EXCEL_COLUMNS.FULL_DESC_EN]: '',
     [OFFICIAL_EXCEL_COLUMNS.KEY_SPECS_EN]: '',
     [OFFICIAL_EXCEL_COLUMNS.CERTIFICATIONS]: '',
-    [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: 'Quote Only',
+    [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: '',
+    [OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE]: 'Quote Only',
     [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: '',
     [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: 'Yes',
     [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: '',
@@ -339,14 +344,15 @@ export const downloadShopProductsExcelTemplate = (options?: { withSampleData?: b
     { wch: 55 }, // J: Full description (EN)
     { wch: 55 }, // K: Key specifications (EN) (one per line)
     { wch: 38 }, // L: Certifications (CE / FDA / ISO / other)
-    { wch: 20 }, // M: Product type *
-    { wch: 32 }, // N: Price (USD) — Fixed Price only
-    { wch: 24 }, // O: Verification required? *
-    { wch: 35 }, // P: MOH registration no. (pharma only)
-    { wch: 30 }, // Q: Generic name (pharma only)
-    { wch: 35 }, // R: Dosage form / strength (pharma only)
-    { wch: 35 }, // S: Warranty / after-sales (EN)
-    { wch: 45 }, // T: Image file names (comma separated) *
+    { wch: 22 }, // M: Product type
+    { wch: 20 }, // N: Pricing type *
+    { wch: 32 }, // O: Price (USD) — Fixed Price only
+    { wch: 24 }, // P: Verification required? *
+    { wch: 35 }, // Q: MOH registration no. (pharma only)
+    { wch: 30 }, // R: Generic name (pharma only)
+    { wch: 35 }, // S: Dosage form / strength (pharma only)
+    { wch: 35 }, // T: Warranty / after-sales (EN)
+    { wch: 45 }, // U: Image file names (comma separated) *
     { wch: 25 }, // U: Datasheet file name
     { wch: 30 }, // V: Notes
   ];
@@ -442,19 +448,26 @@ export const downloadShopProductsExcelTemplate = (options?: { withSampleData?: b
     {
       Column: 'M',
       Header: OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE,
-      Required: 'YES',
-      Description: 'Catalog product type: "Quote Only" or "Fixed Price".',
-      Example: 'Quote Only',
+      Required: 'Recommended',
+      Description: 'Catalog item type: Medicine, Medical device, or Supplies.',
+      Example: 'Medical device',
     },
     {
       Column: 'N',
-      Header: OFFICIAL_EXCEL_COLUMNS.PRICE_USD,
-      Required: 'Optional',
-      Description: 'Price in USD (only if Product Type is Fixed Price).',
-      Example: '4500.00',
+      Header: OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE,
+      Required: 'YES',
+      Description: 'Pricing mode: "Quote Only" or "Fixed Price".',
+      Example: 'Quote Only',
     },
     {
       Column: 'O',
+      Header: OFFICIAL_EXCEL_COLUMNS.PRICE_USD,
+      Required: 'Optional',
+      Description: 'Price in USD (only if Pricing Type is Fixed Price).',
+      Example: '4500.00',
+    },
+    {
+      Column: 'P',
       Header: OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED,
       Required: 'YES',
       Description: 'Whether administrative verification is required (Yes / No).',
@@ -777,8 +790,12 @@ export const parseShopProductsExcelFile = async (
       });
     }
 
-    // 10. Product Type & Pricing - Column M & N
-    const productType = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE, 'Product type') || 'Quote Only';
+    // 10. Product Type, Pricing Type & Pricing - Columns M, N, O
+    const rawPricingCol = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE, 'Pricing type', 'pricingType');
+    const rawProductTypeCol = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE, 'Product type *', 'Product type', 'productType');
+    const isLegacyPricing = /^(quote\s*only|fixed\s*price)$/i.test(rawProductTypeCol.trim());
+    const pricingType = rawPricingCol || (isLegacyPricing ? rawProductTypeCol : '') || 'Quote Only';
+    const productType = !isLegacyPricing && rawProductTypeCol ? rawProductTypeCol : '';
     const price = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.PRICE_USD, 'Price (USD)');
     const verificationRaw = getCellValue(row, OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED, 'Verification required');
     const verificationRequired = /^(yes|true|1|y)$/i.test(verificationRaw);
@@ -790,7 +807,7 @@ export const parseShopProductsExcelFile = async (
       ? certsRaw.split(/[,|\n]/).map((c) => c.trim()).filter(Boolean)
       : badges.map((b) => b.en).filter(Boolean);
 
-    const isFixedPrice = /fixed/i.test(productType) && price && Number(price) > 0;
+    const isFixedPrice = /fixed/i.test(pricingType) && price && Number(price) > 0;
     const buttonTextEn = isFixedPrice ? `Order ($${price})` : 'Request a Quote';
     const buttonTextAr = isFixedPrice ? `طلب ($${price})` : 'طلب عرض أسعار';
     const buttonUrl = '/contact';
@@ -808,6 +825,7 @@ export const parseShopProductsExcelFile = async (
           en: brandEn || shopSection || 'Mubtaker Medical',
           ar: brandAr || brandEn || shopSection || 'مبتكر الطبية',
         },
+        manufacturer: brandEn || shopSection || 'Mubtaker Medical',
         name: {
           en: nameEn || nameAr,
           ar: nameAr || nameEn,
@@ -827,10 +845,12 @@ export const parseShopProductsExcelFile = async (
         countryOfOrigin,
         certifications: parsedCertifications,
         productType,
+        pricingType,
         priceUsd: price,
         verificationRequired,
         mohRegistrationNo: mohReg,
         genericName,
+        dosageForm: /^(n\/?a|none|null|-+)$/i.test(dosage.trim()) ? '' : dosage.trim(),
         dosageFormStrength: dosage,
         warranty,
         division,
@@ -898,7 +918,8 @@ export const exportCurrentShopProductsToExcel = (products: ShopProductCard[]): v
       [OFFICIAL_EXCEL_COLUMNS.FULL_DESC_EN]: prod.productDescription?.en || '',
       [OFFICIAL_EXCEL_COLUMNS.KEY_SPECS_EN]: specsString,
       [OFFICIAL_EXCEL_COLUMNS.CERTIFICATIONS]: badgesString,
-      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: prod.productType || 'Quote Only',
+      [OFFICIAL_EXCEL_COLUMNS.PRODUCT_TYPE]: prod.productType || '',
+      [OFFICIAL_EXCEL_COLUMNS.PRICING_TYPE]: prod.pricingType || 'Quote Only',
       [OFFICIAL_EXCEL_COLUMNS.PRICE_USD]: prod.priceUsd || '',
       [OFFICIAL_EXCEL_COLUMNS.VERIFICATION_REQUIRED]: prod.verificationRequired ? 'Yes' : 'No',
       [OFFICIAL_EXCEL_COLUMNS.MOH_REG_NO]: prod.mohRegistrationNo || '',

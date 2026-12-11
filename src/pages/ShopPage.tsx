@@ -33,7 +33,9 @@ import {
   cmsService,
   initialCmsShopData,
   SHOP_DIVISIONS,
+  SHOP_PRODUCT_TYPES,
   type CmsShopData,
+  type ShopDynamicFilters,
   type ShopProductCard,
 } from '../services/cmsService';
 
@@ -52,11 +54,14 @@ const createEmptyShopProduct = (): ShopProductCard => ({
   category: '',
   countryOfOrigin: '',
   certifications: [],
-  productType: 'Quote Only',
+  productType: 'Medical device',
+  pricingType: 'Quote Only',
   priceUsd: '',
+  manufacturer: '',
   verificationRequired: true,
   mohRegistrationNo: '',
   genericName: '',
+  dosageForm: '',
   dosageFormStrength: '',
   warranty: '',
   division: 'Medics Innovator',
@@ -93,6 +98,12 @@ const ensureShopDefaults = (res?: Partial<CmsShopData>): CmsShopData => ({
           : Array.isArray(prod.badges)
             ? prod.badges.map((b) => b.en).filter(Boolean)
             : [];
+      const rawPt = (prod.productType || '').trim();
+      const isLegacyPricing = /^(quote\s*only|fixed\s*price)$/i.test(rawPt);
+      const pricingType = prod.pricingType || (isLegacyPricing ? rawPt : 'Quote Only');
+      const productType =
+        (!isLegacyPricing && rawPt) ||
+        (prod.isPharmaceutical ? 'Medicine' : 'Medical device');
       return {
         ...prod,
         slug: prod.slug || '',
@@ -101,13 +112,16 @@ const ensureShopDefaults = (res?: Partial<CmsShopData>): CmsShopData => ({
         categories: cats,
         category: cats[0] || prod.category || '',
         certifications: certs,
-        productType: prod.productType || 'Quote Only',
+        productType,
+        pricingType,
         priceUsd: prod.priceUsd || '',
+        manufacturer: prod.manufacturer || prod.brand?.en || '',
         verificationRequired: Boolean(prod.verificationRequired),
         countryOfOrigin: prod.countryOfOrigin || '',
         mohRegistrationNo: prod.mohRegistrationNo || '',
         genericName: prod.genericName || '',
-        dosageFormStrength: prod.dosageFormStrength || '',
+        dosageForm: prod.dosageForm || prod.dosageFormStrength || '',
+        dosageFormStrength: prod.dosageFormStrength || prod.dosageForm || '',
         warranty: prod.warranty || '',
         division: prod.division || '',
         specifications: Array.isArray(prod.specifications) ? prod.specifications : [],
@@ -133,11 +147,17 @@ export const ShopPage: React.FC = () => {
   // Excel Bulk Import Modal
   const [isExcelImportOpen, setIsExcelImportOpen] = useState<boolean>(false);
 
-  // Frontend Preview Modal (with live division filter)
+  // Frontend Preview Modal (with live End-User Filters + Division Filter)
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
   const [previewLang, setPreviewLang] = useState<'en' | 'ar'>('en');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [previewDivisionFilter, setPreviewDivisionFilter] = useState<string>('all');
+  const [previewSearch, setPreviewSearch] = useState<string>('');
+  const [previewCategoryFilter, setPreviewCategoryFilter] = useState<string>('all');
+  const [previewTypeFilter, setPreviewTypeFilter] = useState<string>('all');
+  const [previewDosageFilter, setPreviewDosageFilter] = useState<string>('all');
+  const [previewManufacturerFilter, setPreviewManufacturerFilter] = useState<string>('all');
+  const [previewDynamicFilters, setPreviewDynamicFilters] = useState<ShopDynamicFilters | null>(null);
   const [previewFilteredProducts, setPreviewFilteredProducts] = useState<ShopProductCard[]>([]);
   const [isFilteringPreview, setIsFilteringPreview] = useState<boolean>(false);
 
@@ -174,17 +194,48 @@ export const ShopPage: React.FC = () => {
     setShopData(normalized);
   };
 
-  // Sync Preview Modal division filter via API + client fallback
+  // Sync Preview Modal dynamic filter options & live filter results
+  useEffect(() => {
+    if (!isPreviewOpen) return;
+    let isMounted = true;
+    (async () => {
+      try {
+        const dynamicOpts = await cmsService.getShopFilters();
+        if (isMounted) setPreviewDynamicFilters(dynamicOpts);
+      } catch {
+        // Fallback handled inside getShopFilters
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [isPreviewOpen, shopData.headerSection.products]);
+
   useEffect(() => {
     if (!isPreviewOpen) return;
     let isMounted = true;
     (async () => {
       setIsFilteringPreview(true);
       try {
-        if (previewDivisionFilter === 'all') {
+        const hasAnyFilter =
+          previewDivisionFilter !== 'all' ||
+          previewCategoryFilter !== 'all' ||
+          previewTypeFilter !== 'all' ||
+          previewDosageFilter !== 'all' ||
+          previewManufacturerFilter !== 'all' ||
+          previewSearch.trim() !== '';
+
+        if (!hasAnyFilter) {
           if (isMounted) setPreviewFilteredProducts(shopData.headerSection.products || []);
         } else {
-          const filtered = await cmsService.filterCmsShop({ division: previewDivisionFilter });
+          const filtered = await cmsService.filterCmsShop({
+            division: previewDivisionFilter,
+            category: previewCategoryFilter,
+            productType: previewTypeFilter,
+            dosageForm: previewDosageFilter,
+            manufacturer: previewManufacturerFilter,
+            search: previewSearch,
+          });
           if (isMounted) setPreviewFilteredProducts(filtered);
         }
       } finally {
@@ -194,7 +245,16 @@ export const ShopPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isPreviewOpen, previewDivisionFilter, shopData.headerSection.products]);
+  }, [
+    isPreviewOpen,
+    previewDivisionFilter,
+    previewCategoryFilter,
+    previewTypeFilter,
+    previewDosageFilter,
+    previewManufacturerFilter,
+    previewSearch,
+    shopData.headerSection.products,
+  ]);
 
   const handleSaveHeader = async () => {
     try {
@@ -263,6 +323,15 @@ export const ShopPage: React.FC = () => {
     new Set([
       ...SHOP_DIVISIONS,
       ...allProducts.map((p) => (p.division || '').trim()).filter(Boolean),
+    ])
+  );
+
+  const availableProductTypes = Array.from(
+    new Set([
+      ...SHOP_PRODUCT_TYPES,
+      ...allProducts
+        .map((p) => (p.productType || '').trim())
+        .filter((v) => v && !/^(quote\s*only|fixed\s*price)$/i.test(v)),
     ])
   );
 
@@ -578,9 +647,14 @@ export const ShopPage: React.FC = () => {
                           {product.division}
                         </span>
                       )}
+                      {product.productType && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-600/90 text-white shadow">
+                          {product.productType}
+                        </span>
+                      )}
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/75 text-white border border-white/15">
-                        {product.productType || 'Quote Only'}
-                        {product.productType === 'Fixed Price' && product.priceUsd
+                        {product.pricingType || 'Quote Only'}
+                        {product.pricingType === 'Fixed Price' && product.priceUsd
                           ? ` • $${product.priceUsd}`
                           : ''}
                       </span>
@@ -712,6 +786,7 @@ export const ShopPage: React.FC = () => {
         product={activeProduct}
         mode={modalMode}
         availableDivisions={availableDivisions}
+        availableProductTypes={availableProductTypes}
         onSave={handleSaveProductFromModal}
       />
 
@@ -798,8 +873,67 @@ export const ShopPage: React.FC = () => {
                 </p>
               </div>
 
+              {/* Dynamic End-User Filters Preview */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                <input
+                  type="text"
+                  value={previewSearch}
+                  onChange={(e) => setPreviewSearch(e.target.value)}
+                  placeholder="Search product / generic..."
+                  className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#F68E2D]"
+                />
+                <select
+                  value={previewCategoryFilter}
+                  onChange={(e) => setPreviewCategoryFilter(e.target.value)}
+                  className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
+                >
+                  <option value="all" className="bg-[#0d1226]">All Categories</option>
+                  {(previewDynamicFilters?.categories || []).map((c) => (
+                    <option key={c.value} value={c.value} className="bg-[#0d1226]">
+                      {c.label} ({c.count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={previewTypeFilter}
+                  onChange={(e) => setPreviewTypeFilter(e.target.value)}
+                  className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
+                >
+                  <option value="all" className="bg-[#0d1226]">All Product Types</option>
+                  {(previewDynamicFilters?.productTypes || []).map((t) => (
+                    <option key={t.value} value={t.value} className="bg-[#0d1226]">
+                      {t.label} ({t.count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={previewDosageFilter}
+                  onChange={(e) => setPreviewDosageFilter(e.target.value)}
+                  className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
+                >
+                  <option value="all" className="bg-[#0d1226]">All Dosage Forms</option>
+                  {(previewDynamicFilters?.dosageForms || []).map((d) => (
+                    <option key={d.value} value={d.value} className="bg-[#0d1226]">
+                      {d.label} ({d.count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={previewManufacturerFilter}
+                  onChange={(e) => setPreviewManufacturerFilter(e.target.value)}
+                  className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
+                >
+                  <option value="all" className="bg-[#0d1226]">All Manufacturers</option>
+                  {(previewDynamicFilters?.manufacturers || []).map((m) => (
+                    <option key={m.value} value={m.value} className="bg-[#0d1226]">
+                      {m.label} ({m.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Division Filter Pills */}
-              <div className="flex flex-wrap items-center gap-2 pt-2">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setPreviewDivisionFilter('all')}
@@ -850,11 +984,18 @@ export const ShopPage: React.FC = () => {
                             </div>
                           )}
                         </div>
-                        {product.division && (
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F68E2D]/20 text-[#F68E2D]">
-                            {product.division}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap gap-1.5">
+                          {product.division && (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F68E2D]/20 text-[#F68E2D]">
+                              {product.division}
+                            </span>
+                          )}
+                          {product.productType && (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
+                              {product.productType}
+                            </span>
+                          )}
+                        </div>
                         <h3 className="text-base font-bold text-white">
                           {product.name?.[previewLang] || product.name?.en}
                         </h3>
@@ -865,9 +1006,9 @@ export const ShopPage: React.FC = () => {
 
                       <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
                         <span className="font-semibold text-emerald-400">
-                          {product.productType === 'Fixed Price' && product.priceUsd
+                          {product.pricingType === 'Fixed Price' && product.priceUsd
                             ? `$${product.priceUsd} USD`
-                            : product.productType || 'Quote Only'}
+                            : product.pricingType || 'Quote Only'}
                         </span>
                         <span className="text-[#F68E2D] font-bold">
                           {product.buttonText?.[previewLang] || 'Request a Quote'} &rarr;

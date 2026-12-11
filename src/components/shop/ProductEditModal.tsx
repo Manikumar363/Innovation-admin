@@ -17,6 +17,8 @@ import { toast } from 'react-toastify';
 import { uploadService } from '../../services/uploadService';
 import {
   SHOP_DIVISIONS,
+  SHOP_PRODUCT_TYPES,
+  SHOP_PRICING_TYPES,
   SHOP_CERTIFICATION_PRESETS,
   type ShopProductCard,
   type ShopProductBadge,
@@ -30,6 +32,7 @@ interface ProductEditModalProps {
   onSave: (updatedProduct: ShopProductCard) => Promise<void>;
   mode?: 'add' | 'edit';
   availableDivisions?: string[];
+  availableProductTypes?: string[];
 }
 
 export const ProductEditModal: React.FC<ProductEditModalProps> = ({
@@ -39,6 +42,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   onSave,
   mode = 'edit',
   availableDivisions = [],
+  availableProductTypes = [],
 }) => {
   const primaryFileInputRef = useRef<HTMLInputElement>(null);
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
@@ -53,6 +57,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   const [newImageUrl, setNewImageUrl] = useState<string>('');
   const [newCategoryInput, setNewCategoryInput] = useState<string>('');
   const [newOtherCertInput, setNewOtherCertInput] = useState<string>('');
+  const [customProductTypeInput, setCustomProductTypeInput] = useState<string>('');
   const [isUploadingPrimary, setIsUploadingPrimary] = useState<boolean>(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -86,6 +91,23 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         ? product.badges.map((b) => b.en).filter(Boolean)
         : [];
 
+      const rawLegacyProductType = (product.productType || '').trim();
+      const isLegacyPricing = /^(quote\s*only|fixed\s*price)$/i.test(rawLegacyProductType);
+      const inferredIsPharma =
+        product.isPharmaceutical !== undefined
+          ? Boolean(product.isPharmaceutical)
+          : Boolean(
+              product.mohRegistrationNo?.trim() ||
+                product.genericName?.trim() ||
+                product.dosageFormStrength?.trim() ||
+                existingCategories.some((c) => /pharma/i.test(c))
+            );
+      const resolvedPricingType =
+        product.pricingType || (isLegacyPricing ? rawLegacyProductType : 'Quote Only');
+      const resolvedProductType =
+        (!isLegacyPricing && rawLegacyProductType) ||
+        (inferredIsPharma ? 'Medicine' : 'Medical device');
+
       setFormData({
         ...product,
         image: existingImages[0] || product.image || '',
@@ -96,21 +118,16 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         category: existingCategories[0] || product.category || '',
         countryOfOrigin: product.countryOfOrigin || '',
         certifications: existingCerts,
-        productType: product.productType || 'Quote Only',
+        productType: resolvedProductType,
+        pricingType: resolvedPricingType,
         priceUsd: product.priceUsd || '',
+        manufacturer: product.manufacturer || product.brand?.en || '',
         verificationRequired: Boolean(product.verificationRequired),
-        isPharmaceutical:
-          product.isPharmaceutical !== undefined
-            ? Boolean(product.isPharmaceutical)
-            : Boolean(
-                product.mohRegistrationNo?.trim() ||
-                  product.genericName?.trim() ||
-                  product.dosageFormStrength?.trim() ||
-                  existingCategories.some((c) => /pharma/i.test(c))
-              ),
+        isPharmaceutical: inferredIsPharma,
         mohRegistrationNo: product.mohRegistrationNo || '',
         genericName: product.genericName || '',
-        dosageFormStrength: product.dosageFormStrength || '',
+        dosageForm: product.dosageForm || product.dosageFormStrength || '',
+        dosageFormStrength: product.dosageFormStrength || product.dosageForm || '',
         warranty: product.warranty || '',
         division: product.division || '',
       });
@@ -118,6 +135,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       setNewImageUrl('');
       setNewCategoryInput('');
       setNewOtherCertInput('');
+      setCustomProductTypeInput('');
     } else {
       setFormData(null);
     }
@@ -420,6 +438,9 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       const categories = formData.categories || [];
       const certifications = formData.certifications || [];
 
+      const rawDosage = (formData.dosageFormStrength || formData.dosageForm || '').trim();
+      const meaningfulDosage = /^(n\/?a|none|null|-+)$/i.test(rawDosage) ? '' : rawDosage;
+
       const cleanedProduct: ShopProductCard = {
         ...formData,
         image: primaryImage,
@@ -428,6 +449,9 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         categories,
         category: categories[0] || formData.category || '',
         certifications,
+        manufacturer: (formData.brand?.en || formData.manufacturer || '').trim(),
+        dosageForm: meaningfulDosage,
+        dosageFormStrength: rawDosage,
       };
 
       await onSave(cleanedProduct);
@@ -450,6 +474,16 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       ...SHOP_DIVISIONS,
       ...availableDivisions.filter(Boolean),
       ...(formData.division ? [formData.division] : []),
+    ])
+  );
+
+  const productTypeChoices = Array.from(
+    new Set([
+      ...SHOP_PRODUCT_TYPES,
+      ...availableProductTypes.filter(Boolean),
+      ...(formData.productType && !/^(quote\s*only|fixed\s*price)$/i.test(formData.productType)
+        ? [formData.productType]
+        : []),
     ])
   );
 
@@ -876,7 +910,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                   Division &amp; Categories
                 </h4>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-white/70 block mb-1">
                       Division *
@@ -897,6 +931,69 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-white/70 block mb-1">
+                      Product Type *
+                    </label>
+                    <select
+                      value={formData.productType || ''}
+                      onChange={(e) => {
+                        const nextType = e.target.value;
+                        setFormData((p) =>
+                          p
+                            ? {
+                                ...p,
+                                productType: nextType,
+                                isPharmaceutical:
+                                  nextType.trim().toLowerCase() === 'medicine'
+                                    ? true
+                                    : p.isPharmaceutical,
+                              }
+                            : p
+                        );
+                      }}
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="" className="bg-[#0d1226]">
+                        Select Product Type...
+                      </option>
+                      {productTypeChoices.map((pt) => (
+                        <option key={pt} value={pt} className="bg-[#0d1226]">
+                          {pt}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex items-center gap-1.5 mt-1.5">
+                      <input
+                        type="text"
+                        value={customProductTypeInput}
+                        onChange={(e) => setCustomProductTypeInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && customProductTypeInput.trim()) {
+                            e.preventDefault();
+                            const val = customProductTypeInput.trim();
+                            setFormData((p) => (p ? { ...p, productType: val } : p));
+                            setCustomProductTypeInput('');
+                          }
+                        }}
+                        placeholder="Or add custom product type..."
+                        className="flex-1 min-w-0 px-2.5 py-1 text-[11px] rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const val = customProductTypeInput.trim();
+                          if (!val) return;
+                          setFormData((p) => (p ? { ...p, productType: val } : p));
+                          setCustomProductTypeInput('');
+                        }}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-emerald-600 text-white cursor-pointer"
+                      >
+                        Set
+                      </button>
+                    </div>
                   </div>
 
                   <div>
@@ -965,30 +1062,29 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                 </div>
               </div>
 
-              {/* PRICING, TYPE, VERIFICATION & WARRANTY */}
+              {/* PRICING MODE, VERIFICATION & WARRANTY */}
               <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-4">
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                  Product Type, Pricing, Verification &amp; Warranty
+                  Pricing Mode, Verification &amp; Warranty
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-white/70 block mb-1">
-                      Product Type
+                      Pricing Type
                     </label>
                     <select
-                      value={formData.productType || 'Quote Only'}
+                      value={formData.pricingType || 'Quote Only'}
                       onChange={(e) =>
-                        setFormData((p) => (p ? { ...p, productType: e.target.value } : p))
+                        setFormData((p) => (p ? { ...p, pricingType: e.target.value } : p))
                       }
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white focus:outline-none focus:border-emerald-500"
                     >
-                      <option value="Quote Only" className="bg-[#0d1226]">
-                        Quote Only
-                      </option>
-                      <option value="Fixed Price" className="bg-[#0d1226]">
-                        Fixed Price
-                      </option>
+                      {SHOP_PRICING_TYPES.map((pt) => (
+                        <option key={pt} value={pt} className="bg-[#0d1226]">
+                          {pt}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -1004,7 +1100,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                       onChange={(e) =>
                         setFormData((p) => (p ? { ...p, priceUsd: e.target.value } : p))
                       }
-                      placeholder={formData.productType === 'Fixed Price' ? 'e.g. 4500.00' : 'Optional for Quote Only'}
+                      placeholder={formData.pricingType === 'Fixed Price' ? 'e.g. 4500.00' : 'Optional for Quote Only'}
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
                     />
                   </div>

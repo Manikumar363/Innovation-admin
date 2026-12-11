@@ -87,6 +87,7 @@ import {
   type ShopProductSpecification,
   initialCmsShopData,
   SHOP_DIVISIONS,
+  SHOP_PRODUCT_TYPES,
   type CmsProjectsData,
   type ProjectCard,
   initialCmsProjectsData,
@@ -577,6 +578,8 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           : Array.isArray(prod.badges)
             ? prod.badges.map((b) => b.en).filter(Boolean)
             : [];
+        const rawPt = (prod.productType || '').trim();
+        const isLegacyPricing = /^(quote\s*only|fixed\s*price)$/i.test(rawPt);
         return {
           ...prod,
           slug: prod.slug || '',
@@ -585,13 +588,18 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
           categories: cats,
           category: cats[0] || prod.category || '',
           certifications: certs,
-          productType: prod.productType || 'Quote Only',
+          productType:
+            (!isLegacyPricing && rawPt) ||
+            (prod.isPharmaceutical ? 'Medicine' : 'Medical device'),
+          pricingType: prod.pricingType || (isLegacyPricing ? rawPt : 'Quote Only'),
           priceUsd: prod.priceUsd || '',
+          manufacturer: prod.manufacturer || prod.brand?.en || '',
           verificationRequired: Boolean(prod.verificationRequired),
           countryOfOrigin: prod.countryOfOrigin || '',
           mohRegistrationNo: prod.mohRegistrationNo || '',
           genericName: prod.genericName || '',
-          dosageFormStrength: prod.dosageFormStrength || '',
+          dosageForm: prod.dosageForm || prod.dosageFormStrength || '',
+          dosageFormStrength: prod.dosageFormStrength || prod.dosageForm || '',
           warranty: prod.warranty || '',
           division: prod.division || '',
           productDescription: prod.productDescription || {
@@ -1168,11 +1176,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
       category: '',
       countryOfOrigin: '',
       certifications: [],
-      productType: 'Quote Only',
+      productType: 'Medical device',
+      pricingType: 'Quote Only',
       priceUsd: '',
+      manufacturer: '',
       verificationRequired: true,
       mohRegistrationNo: '',
       genericName: '',
+      dosageForm: '',
       dosageFormStrength: '',
       warranty: '',
       division: 'Medics Innovator',
@@ -18068,6 +18079,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
             ...(shopData.headerSection?.products || [])
               .map((p) => (p.division || '').trim())
               .filter(Boolean),
+          ])
+        )}
+        availableProductTypes={Array.from(
+          new Set([
+            ...SHOP_PRODUCT_TYPES,
+            ...(shopData.headerSection?.products || [])
+              .map((p) => (p.productType || '').trim())
+              .filter((v) => v && !/^(quote\s*only|fixed\s*price)$/i.test(v)),
           ])
         )}
         onSave={handleSaveShopModalProduct}
