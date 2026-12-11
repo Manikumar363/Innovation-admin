@@ -36,6 +36,7 @@ import {
   SHOP_PRODUCT_TYPES,
   type CmsShopData,
   type ShopDynamicFilters,
+  type ShopPagination,
   type ShopProductCard,
 } from '../services/cmsService';
 
@@ -55,14 +56,19 @@ const createEmptyShopProduct = (): ShopProductCard => ({
   countryOfOrigin: '',
   certifications: [],
   productType: 'Medical device',
+  productTypeAr: 'أجهزة طبية',
   pricingType: 'Quote Only',
   priceUsd: '',
   manufacturer: '',
+  manufacturerAr: '',
   verificationRequired: true,
   mohRegistrationNo: '',
   genericName: '',
+  genericNameAr: '',
   dosageForm: '',
+  dosageFormAr: '',
   dosageFormStrength: '',
+  dosageFormStrengthAr: '',
   warranty: '',
   division: 'Medics Innovator',
   buttonText: { en: 'Request a Quote', ar: 'طلب عرض أسعار' },
@@ -110,18 +116,25 @@ const ensureShopDefaults = (res?: Partial<CmsShopData>): CmsShopData => ({
         image: imgs[0] || prod.image || '',
         images: imgs,
         categories: cats,
+        categoriesAr: Array.isArray(prod.categoriesAr) ? prod.categoriesAr : [],
         category: cats[0] || prod.category || '',
+        categoryAr: prod.categoryAr || prod.categoriesAr?.[0] || '',
         certifications: certs,
         productType,
+        productTypeAr: prod.productTypeAr || '',
         pricingType,
         priceUsd: prod.priceUsd || '',
         manufacturer: prod.manufacturer || prod.brand?.en || '',
+        manufacturerAr: prod.manufacturerAr || prod.brand?.ar || '',
         verificationRequired: Boolean(prod.verificationRequired),
         countryOfOrigin: prod.countryOfOrigin || '',
         mohRegistrationNo: prod.mohRegistrationNo || '',
         genericName: prod.genericName || '',
+        genericNameAr: prod.genericNameAr || '',
         dosageForm: prod.dosageForm || prod.dosageFormStrength || '',
+        dosageFormAr: prod.dosageFormAr || prod.dosageFormStrengthAr || '',
         dosageFormStrength: prod.dosageFormStrength || prod.dosageForm || '',
+        dosageFormStrengthAr: prod.dosageFormStrengthAr || prod.dosageFormAr || '',
         warranty: prod.warranty || '',
         division: prod.division || '',
         specifications: Array.isArray(prod.specifications) ? prod.specifications : [],
@@ -159,6 +172,8 @@ export const ShopPage: React.FC = () => {
   const [previewManufacturerFilter, setPreviewManufacturerFilter] = useState<string>('all');
   const [previewDynamicFilters, setPreviewDynamicFilters] = useState<ShopDynamicFilters | null>(null);
   const [previewFilteredProducts, setPreviewFilteredProducts] = useState<ShopProductCard[]>([]);
+  const [previewPage, setPreviewPage] = useState<number>(1);
+  const [previewPagination, setPreviewPagination] = useState<ShopPagination | null>(null);
   const [isFilteringPreview, setIsFilteringPreview] = useState<boolean>(false);
 
   useEffect(() => {
@@ -200,7 +215,7 @@ export const ShopPage: React.FC = () => {
     let isMounted = true;
     (async () => {
       try {
-        const dynamicOpts = await cmsService.getShopFilters();
+        const dynamicOpts = await cmsService.getShopFilters(previewLang);
         if (isMounted) setPreviewDynamicFilters(dynamicOpts);
       } catch {
         // Fallback handled inside getShopFilters
@@ -209,7 +224,7 @@ export const ShopPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isPreviewOpen, shopData.headerSection.products]);
+  }, [isPreviewOpen, previewLang, shopData.headerSection.products]);
 
   useEffect(() => {
     if (!isPreviewOpen) return;
@@ -217,26 +232,20 @@ export const ShopPage: React.FC = () => {
     (async () => {
       setIsFilteringPreview(true);
       try {
-        const hasAnyFilter =
-          previewDivisionFilter !== 'all' ||
-          previewCategoryFilter !== 'all' ||
-          previewTypeFilter !== 'all' ||
-          previewDosageFilter !== 'all' ||
-          previewManufacturerFilter !== 'all' ||
-          previewSearch.trim() !== '';
-
-        if (!hasAnyFilter) {
-          if (isMounted) setPreviewFilteredProducts(shopData.headerSection.products || []);
-        } else {
-          const filtered = await cmsService.filterCmsShop({
-            division: previewDivisionFilter,
-            category: previewCategoryFilter,
-            productType: previewTypeFilter,
-            dosageForm: previewDosageFilter,
-            manufacturer: previewManufacturerFilter,
-            search: previewSearch,
-          });
-          if (isMounted) setPreviewFilteredProducts(filtered);
+        const { products, pagination } = await cmsService.filterCmsShopPaginated({
+          division: previewDivisionFilter,
+          category: previewCategoryFilter,
+          productType: previewTypeFilter,
+          dosageForm: previewDosageFilter,
+          manufacturer: previewManufacturerFilter,
+          search: previewSearch,
+          lang: previewLang,
+          page: previewPage,
+          limit: 6,
+        });
+        if (isMounted) {
+          setPreviewFilteredProducts(products);
+          setPreviewPagination(pagination);
         }
       } finally {
         if (isMounted) setIsFilteringPreview(false);
@@ -247,6 +256,8 @@ export const ShopPage: React.FC = () => {
     };
   }, [
     isPreviewOpen,
+    previewLang,
+    previewPage,
     previewDivisionFilter,
     previewCategoryFilter,
     previewTypeFilter,
@@ -649,7 +660,9 @@ export const ShopPage: React.FC = () => {
                       )}
                       {product.productType && (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-600/90 text-white shadow">
-                          {product.productType}
+                          {activeLangTab === 'ar'
+                            ? product.productTypeAr || product.productType
+                            : product.productType}
                         </span>
                       )}
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/75 text-white border border-white/15">
@@ -681,12 +694,14 @@ export const ShopPage: React.FC = () => {
 
                   {/* Categories & Certifications */}
                   <div className="flex flex-wrap gap-1.5">
-                    {(product.categories || []).map((cat) => (
+                    {(product.categories || []).map((cat, cIdx) => (
                       <span
                         key={cat}
                         className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
                       >
-                        {cat}
+                        {activeLangTab === 'ar'
+                          ? product.categoriesAr?.[cIdx] || cat
+                          : cat}
                       </span>
                     ))}
                     {(product.certifications || []).map((cert) => (
@@ -873,60 +888,87 @@ export const ShopPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Dynamic End-User Filters Preview */}
+              {/* Dynamic End-User Filters Preview (EN & AR) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
                 <input
                   type="text"
                   value={previewSearch}
-                  onChange={(e) => setPreviewSearch(e.target.value)}
-                  placeholder="Search product / generic..."
+                  onChange={(e) => {
+                    setPreviewSearch(e.target.value);
+                    setPreviewPage(1);
+                  }}
+                  placeholder={
+                    previewLang === 'ar'
+                      ? 'ابحث باسم المنتج أو الاسم العلمي...'
+                      : 'Search product / generic...'
+                  }
                   className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#F68E2D]"
                 />
                 <select
                   value={previewCategoryFilter}
-                  onChange={(e) => setPreviewCategoryFilter(e.target.value)}
+                  onChange={(e) => {
+                    setPreviewCategoryFilter(e.target.value);
+                    setPreviewPage(1);
+                  }}
                   className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
                 >
-                  <option value="all" className="bg-[#0d1226]">All Categories</option>
+                  <option value="all" className="bg-[#0d1226]">
+                    {previewLang === 'ar' ? 'جميع الفئات' : 'All Categories'}
+                  </option>
                   {(previewDynamicFilters?.categories || []).map((c) => (
                     <option key={c.value} value={c.value} className="bg-[#0d1226]">
-                      {c.label} ({c.count})
+                      {previewLang === 'ar' ? c.ar || c.labelAr || c.label : c.en || c.label} ({c.count})
                     </option>
                   ))}
                 </select>
                 <select
                   value={previewTypeFilter}
-                  onChange={(e) => setPreviewTypeFilter(e.target.value)}
+                  onChange={(e) => {
+                    setPreviewTypeFilter(e.target.value);
+                    setPreviewPage(1);
+                  }}
                   className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
                 >
-                  <option value="all" className="bg-[#0d1226]">All Product Types</option>
+                  <option value="all" className="bg-[#0d1226]">
+                    {previewLang === 'ar' ? 'جميع أنواع المنتجات' : 'All Product Types'}
+                  </option>
                   {(previewDynamicFilters?.productTypes || []).map((t) => (
                     <option key={t.value} value={t.value} className="bg-[#0d1226]">
-                      {t.label} ({t.count})
+                      {previewLang === 'ar' ? t.ar || t.labelAr || t.label : t.en || t.label} ({t.count})
                     </option>
                   ))}
                 </select>
                 <select
                   value={previewDosageFilter}
-                  onChange={(e) => setPreviewDosageFilter(e.target.value)}
+                  onChange={(e) => {
+                    setPreviewDosageFilter(e.target.value);
+                    setPreviewPage(1);
+                  }}
                   className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
                 >
-                  <option value="all" className="bg-[#0d1226]">All Dosage Forms</option>
+                  <option value="all" className="bg-[#0d1226]">
+                    {previewLang === 'ar' ? 'جميع الأشكال الصيدلانية' : 'All Dosage Forms'}
+                  </option>
                   {(previewDynamicFilters?.dosageForms || []).map((d) => (
                     <option key={d.value} value={d.value} className="bg-[#0d1226]">
-                      {d.label} ({d.count})
+                      {previewLang === 'ar' ? d.ar || d.labelAr || d.label : d.en || d.label} ({d.count})
                     </option>
                   ))}
                 </select>
                 <select
                   value={previewManufacturerFilter}
-                  onChange={(e) => setPreviewManufacturerFilter(e.target.value)}
+                  onChange={(e) => {
+                    setPreviewManufacturerFilter(e.target.value);
+                    setPreviewPage(1);
+                  }}
                   className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#F68E2D]"
                 >
-                  <option value="all" className="bg-[#0d1226]">All Manufacturers</option>
+                  <option value="all" className="bg-[#0d1226]">
+                    {previewLang === 'ar' ? 'جميع الشركات المصنعة' : 'All Manufacturers'}
+                  </option>
                   {(previewDynamicFilters?.manufacturers || []).map((m) => (
                     <option key={m.value} value={m.value} className="bg-[#0d1226]">
-                      {m.label} ({m.count})
+                      {previewLang === 'ar' ? m.ar || m.labelAr || m.label : m.en || m.label} ({m.count})
                     </option>
                   ))}
                 </select>
@@ -936,7 +978,10 @@ export const ShopPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setPreviewDivisionFilter('all')}
+                  onClick={() => {
+                    setPreviewDivisionFilter('all');
+                    setPreviewPage(1);
+                  }}
                   className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${previewDivisionFilter === 'all'
                       ? 'bg-[#F68E2D] text-white shadow'
                       : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
@@ -948,7 +993,10 @@ export const ShopPage: React.FC = () => {
                   <button
                     key={div}
                     type="button"
-                    onClick={() => setPreviewDivisionFilter(div)}
+                    onClick={() => {
+                      setPreviewDivisionFilter(div);
+                      setPreviewPage(1);
+                    }}
                     className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${previewDivisionFilter.toLowerCase() === div.toLowerCase()
                         ? 'bg-[#F68E2D] text-white shadow'
                         : 'bg-white/5 text-white/70 border border-white/10 hover:text-white'
@@ -964,59 +1012,111 @@ export const ShopPage: React.FC = () => {
                   <RefreshCw className="w-6 h-6 animate-spin text-[#F68E2D]" />
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {previewFilteredProducts.map((product, idx) => (
-                    <div
-                      key={product.id || idx}
-                      className="rounded-2xl bg-[#121624] border border-white/10 p-5 space-y-4 flex flex-col justify-between"
-                    >
-                      <div className="space-y-3">
-                        <div className="h-44 rounded-xl overflow-hidden bg-black/40">
-                          {product.image || product.images?.[0] ? (
-                            <img
-                              src={product.images?.[0] || product.image}
-                              alt={product.name?.[previewLang] || product.name?.en}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-white/30 text-xs">
-                              No Image
+                <>
+                  {previewFilteredProducts.length === 0 ? (
+                    <div className="py-12 text-center rounded-2xl bg-[#121624] border border-white/10 text-xs text-white/60">
+                      {previewLang === 'ar' ? 'لا توجد منتجات مطابقة' : 'No matching products found'}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {previewFilteredProducts.map((product, idx) => (
+                        <div
+                          key={product.id || idx}
+                          className="rounded-2xl bg-[#121624] border border-white/10 p-5 space-y-4 flex flex-col justify-between"
+                        >
+                          <div className="space-y-3">
+                            <div className="h-44 rounded-xl overflow-hidden bg-black/40">
+                              {product.image || product.images?.[0] ? (
+                                <img
+                                  src={product.images?.[0] || product.image}
+                                  alt={product.name?.[previewLang] || product.name?.en}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white/30 text-xs">
+                                  No Image
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {product.division && (
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F68E2D]/20 text-[#F68E2D]">
-                              {product.division}
-                            </span>
-                          )}
-                          {product.productType && (
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
-                              {product.productType}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-base font-bold text-white">
-                          {product.name?.[previewLang] || product.name?.en}
-                        </h3>
-                        <p className="text-xs text-white/60 line-clamp-2">
-                          {product.description?.[previewLang] || product.description?.en}
-                        </p>
-                      </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {product.division && (
+                                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F68E2D]/20 text-[#F68E2D]">
+                                  {product.division}
+                                </span>
+                              )}
+                              {product.productType && (
+                                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
+                                  {previewLang === 'ar'
+                                    ? product.productTypeAr || product.productType
+                                    : product.productType}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-base font-bold text-white">
+                              {product.name?.[previewLang] || product.name?.en}
+                            </h3>
+                            <p className="text-xs text-white/60 line-clamp-2">
+                              {product.description?.[previewLang] || product.description?.en}
+                            </p>
+                          </div>
 
-                      <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-emerald-400">
-                          {product.pricingType === 'Fixed Price' && product.priceUsd
-                            ? `$${product.priceUsd} USD`
-                            : product.pricingType || 'Quote Only'}
-                        </span>
-                        <span className="text-[#F68E2D] font-bold">
-                          {product.buttonText?.[previewLang] || 'Request a Quote'} &rarr;
-                        </span>
+                          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+                            <span className="font-semibold text-emerald-400">
+                              {product.pricingType === 'Fixed Price' && product.priceUsd
+                                ? `$${product.priceUsd} USD`
+                                : product.pricingType || 'Quote Only'}
+                            </span>
+                            <span className="text-[#F68E2D] font-bold">
+                              {product.buttonText?.[previewLang] || 'Request a Quote'} &rarr;
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {previewPagination && previewPagination.totalPages > 0 && (
+                    <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <span className="text-white/60">
+                        {previewLang === 'ar'
+                          ? `صفحة ${previewPagination.page} من ${previewPagination.totalPages} • عرض ${previewPagination.count} من أصل ${previewPagination.totalItems} منتج`
+                          : `Page ${previewPagination.page} of ${previewPagination.totalPages} • Showing ${previewPagination.count} of ${previewPagination.totalItems} products`}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!previewPagination.hasPrevPage}
+                          onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-white/10"
+                        >
+                          {previewLang === 'ar' ? 'السابق' : 'Previous'}
+                        </button>
+                        {Array.from({ length: previewPagination.totalPages }, (_, i) => i + 1).map((pg) => (
+                          <button
+                            key={pg}
+                            type="button"
+                            onClick={() => setPreviewPage(pg)}
+                            className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                              pg === previewPagination.page
+                                ? 'bg-[#F68E2D] text-white'
+                                : 'bg-white/5 border border-white/10 text-white/70 hover:text-white'
+                            }`}
+                          >
+                            {pg}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={!previewPagination.hasNextPage}
+                          onClick={() => setPreviewPage((p) => p + 1)}
+                          className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:bg-white/10"
+                        >
+                          {previewLang === 'ar' ? 'التالي' : 'Next'}
+                        </button>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
           </div>

@@ -1576,6 +1576,12 @@ export const SHOP_PRODUCT_TYPES = [
   'Supplies',
 ] as const;
 
+export const SHOP_PRODUCT_TYPE_AR_MAP: Record<string, string> = {
+  medicine: 'أدوية',
+  'medical device': 'أجهزة طبية',
+  supplies: 'مستلزمات طبية',
+};
+
 export const SHOP_PRICING_TYPES = ['Quote Only', 'Fixed Price'] as const;
 
 export const SHOP_CERTIFICATION_PRESETS = ['CE', 'FDA', 'ISO'] as const;
@@ -1583,11 +1589,15 @@ export const SHOP_CERTIFICATION_PRESETS = ['CE', 'FDA', 'ISO'] as const;
 export interface ShopFilterOption {
   value: string;
   label: string;
-  labelAr?: string;
+  en: string;
+  ar: string;
+  labelEn: string;
+  labelAr: string;
+  labels: { en: string; ar: string };
   count: number;
 }
 
-export interface ShopDynamicFilters {
+export interface ShopDynamicFiltersLocale {
   categories: ShopFilterOption[];
   productTypes: ShopFilterOption[];
   dosageForms: ShopFilterOption[];
@@ -1598,6 +1608,22 @@ export interface ShopDynamicFilters {
   dosageFormTags: string[];
   manufacturerTags: string[];
   divisionTags: string[];
+}
+
+export interface ShopDynamicFilters extends ShopDynamicFiltersLocale {
+  lang?: 'en' | 'ar';
+  categoryTagsEn?: string[];
+  categoryTagsAr?: string[];
+  productTypeTagsEn?: string[];
+  productTypeTagsAr?: string[];
+  dosageFormTagsEn?: string[];
+  dosageFormTagsAr?: string[];
+  manufacturerTagsEn?: string[];
+  manufacturerTagsAr?: string[];
+  divisionTagsEn?: string[];
+  divisionTagsAr?: string[];
+  en?: ShopDynamicFiltersLocale;
+  ar?: ShopDynamicFiltersLocale;
 }
 
 export interface ShopProductCard {
@@ -1612,19 +1638,26 @@ export interface ShopProductCard {
   specifications: ShopProductSpecification[];
   badges: ShopProductBadge[];
   categories?: string[];
+  categoriesAr?: string[];
   category?: string;
+  categoryAr?: string;
   countryOfOrigin?: string;
   certifications?: string[];
   productType?: string;
+  productTypeAr?: string;
   pricingType?: 'Quote Only' | 'Fixed Price' | string;
   priceUsd?: string;
   manufacturer?: string;
+  manufacturerAr?: string;
   verificationRequired?: boolean;
   isPharmaceutical?: boolean;
   mohRegistrationNo?: string;
   genericName?: string;
+  genericNameAr?: string;
   dosageForm?: string;
+  dosageFormAr?: string;
   dosageFormStrength?: string;
+  dosageFormStrengthAr?: string;
   warranty?: string;
   division?: string;
   buttonText: BilingualText;
@@ -1643,12 +1676,27 @@ export interface ShopHeaderSection {
   allProducts?: ShopProductCard[];
 }
 
+export interface ShopPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalItems: number;
+  totalPages: number;
+  count: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  nextPage: number | null;
+  prevPage: number | null;
+  isPaginated: boolean;
+}
+
 export interface CmsShopData {
   _id?: string;
   headerSection: ShopHeaderSection;
   availableDivisions?: ShopDivisionTag[];
   divisionTags?: string[];
   filters?: ShopDynamicFilters;
+  pagination?: ShopPagination;
   totalProducts?: number;
   filteredCount?: number;
   updatedAt?: string;
@@ -2485,13 +2533,17 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b1-3', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
         categories: ['Medical Equipment', 'Patient Monitoring'],
+        categoriesAr: ['المعدات الطبية', 'مراقبة المرضى'],
         category: 'Medical Equipment',
+        categoryAr: 'المعدات الطبية',
         countryOfOrigin: 'Germany',
         certifications: ['CE', 'FDA', 'ISO'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'MedTech',
+        manufacturerAr: 'ميدتك',
         verificationRequired: true,
         mohRegistrationNo: '',
         genericName: '',
@@ -2540,13 +2592,17 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b2-2', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
         categories: ['Medical Equipment', 'Ultrasound & Diagnostics'],
+        categoriesAr: ['المعدات الطبية', 'الموجات فوق الصوتية والتشخيص'],
         category: 'Medical Equipment',
+        categoryAr: 'المعدات الطبية',
         countryOfOrigin: 'Japan',
         certifications: ['CE', 'ISO'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'SonoCare',
+        manufacturerAr: 'سونوكير',
         verificationRequired: true,
         mohRegistrationNo: '',
         genericName: '',
@@ -2595,13 +2651,17 @@ export const initialCmsShopData: CmsShopData = {
           { id: 'b3-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
         ],
         categories: ['Healthcare Solutions', 'Infusion & ICU'],
+        categoriesAr: ['حلول الرعاية الصحية', 'التسريب الوريدي والعناية المركزة'],
         category: 'Healthcare Solutions',
+        categoryAr: 'حلول الرعاية الصحية',
         countryOfOrigin: 'USA',
         certifications: ['CE', 'FDA'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'CareFlow',
+        manufacturerAr: 'كيرفلو',
         verificationRequired: true,
         mohRegistrationNo: '',
         genericName: '',
@@ -5202,9 +5262,9 @@ export const cmsService = {
     }
   },
 
-  async getShopFilters(): Promise<ShopDynamicFilters> {
+  async getShopFilters(lang: 'en' | 'ar' = 'en'): Promise<ShopDynamicFilters> {
     try {
-      const res = await cmsFetch(`${API_BASE}/api/cms/shop/filters`, undefined, true);
+      const res = await cmsFetch(`${API_BASE}/api/cms/shop/filters?lang=${lang}`, undefined, true);
       if (res.ok) {
         const json = await res.json();
         if (json?.success && json?.data) {
@@ -5217,54 +5277,128 @@ export const cmsService = {
 
     const shop = await this.getCmsShop();
     const list = shop?.headerSection?.products || [];
-    const collect = (extract: (p: ShopProductCard) => string[]) => {
+    const collect = (extract: (p: ShopProductCard) => Array<{ en: string; ar: string }>) => {
       const map = new Map<string, ShopFilterOption>();
       for (const p of list) {
-        for (const rawVal of extract(p)) {
-          const val = String(rawVal || '').trim();
-          if (!val || /^(n\/?a|none|null|-+|quote\s*only|fixed\s*price)$/i.test(val)) continue;
-          const key = val.toLowerCase();
-          if (!map.has(key)) map.set(key, { value: val, label: val, count: 0 });
+        for (const rawItem of extract(p)) {
+          const valEn = String(rawItem.en || '').trim();
+          const valAr = String(rawItem.ar || valEn).trim();
+          if (!valEn || /^(n\/?a|none|null|-+|quote\s*only|fixed\s*price)$/i.test(valEn)) continue;
+          const key = valEn.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              value: valEn,
+              label: lang === 'ar' ? valAr : valEn,
+              en: valEn,
+              ar: valAr,
+              labelEn: valEn,
+              labelAr: valAr,
+              labels: { en: valEn, ar: valAr },
+              count: 0,
+            });
+          }
           map.get(key)!.count += 1;
         }
       }
-      return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+      return Array.from(map.values()).sort((a, b) => a.en.localeCompare(b.en));
     };
 
-    const categories = collect((p) => (p.categories?.length ? p.categories : p.category ? [p.category] : []));
-    const productTypes = collect((p) => (p.productType ? [p.productType] : []));
+    const categories = collect((p) => {
+      const cats = p.categories?.length ? p.categories : p.category ? [p.category] : [];
+      return cats.map((c, idx) => ({
+        en: c,
+        ar: p.categoriesAr?.[idx] || (idx === 0 ? p.categoryAr : '') || c,
+      }));
+    });
+    const productTypes = collect((p) =>
+      p.productType
+        ? [
+            {
+              en: p.productType,
+              ar:
+                p.productTypeAr ||
+                SHOP_PRODUCT_TYPE_AR_MAP[p.productType.trim().toLowerCase()] ||
+                p.productType,
+            },
+          ]
+        : []
+    );
     const dosageForms = collect((p) => {
       const df = (p.dosageForm || p.dosageFormStrength || '').trim();
-      return df ? [df] : [];
+      const dfAr = (p.dosageFormAr || p.dosageFormStrengthAr || df).trim();
+      return df ? [{ en: df, ar: dfAr || df }] : [];
     });
     const manufacturers = collect((p) => {
       const m = (p.manufacturer || p.brand?.en || '').trim();
-      return m ? [m] : [];
+      const mAr = (p.manufacturerAr || p.brand?.ar || m).trim();
+      return m ? [{ en: m, ar: mAr || m }] : [];
     });
-    const divisions = collect((p) => (p.division ? [p.division] : []));
+    const divisions = collect((p) => (p.division ? [{ en: p.division, ar: p.division }] : []));
+
+    const localize = (items: ShopFilterOption[], target: 'en' | 'ar') =>
+      items.map((x) => ({ ...x, label: target === 'ar' ? x.ar : x.en }));
+
+    const enView: ShopDynamicFiltersLocale = {
+      categories: localize(categories, 'en'),
+      productTypes: localize(productTypes, 'en'),
+      dosageForms: localize(dosageForms, 'en'),
+      manufacturers: localize(manufacturers, 'en'),
+      divisions: localize(divisions, 'en'),
+      categoryTags: categories.map((x) => x.en),
+      productTypeTags: productTypes.map((x) => x.en),
+      dosageFormTags: dosageForms.map((x) => x.en),
+      manufacturerTags: manufacturers.map((x) => x.en),
+      divisionTags: divisions.map((x) => x.en),
+    };
+    const arView: ShopDynamicFiltersLocale = {
+      categories: localize(categories, 'ar'),
+      productTypes: localize(productTypes, 'ar'),
+      dosageForms: localize(dosageForms, 'ar'),
+      manufacturers: localize(manufacturers, 'ar'),
+      divisions: localize(divisions, 'ar'),
+      categoryTags: categories.map((x) => x.ar),
+      productTypeTags: productTypes.map((x) => x.ar),
+      dosageFormTags: dosageForms.map((x) => x.ar),
+      manufacturerTags: manufacturers.map((x) => x.ar),
+      divisionTags: divisions.map((x) => x.ar),
+    };
 
     return {
-      categories,
-      productTypes,
-      dosageForms,
-      manufacturers,
-      divisions,
-      categoryTags: categories.map((x) => x.value),
-      productTypeTags: productTypes.map((x) => x.value),
-      dosageFormTags: dosageForms.map((x) => x.value),
-      manufacturerTags: manufacturers.map((x) => x.value),
-      divisionTags: divisions.map((x) => x.value),
+      lang,
+      categories: lang === 'ar' ? arView.categories : enView.categories,
+      productTypes: lang === 'ar' ? arView.productTypes : enView.productTypes,
+      dosageForms: lang === 'ar' ? arView.dosageForms : enView.dosageForms,
+      manufacturers: lang === 'ar' ? arView.manufacturers : enView.manufacturers,
+      divisions: lang === 'ar' ? arView.divisions : enView.divisions,
+      categoryTags: lang === 'ar' ? arView.categoryTags : enView.categoryTags,
+      categoryTagsEn: enView.categoryTags,
+      categoryTagsAr: arView.categoryTags,
+      productTypeTags: lang === 'ar' ? arView.productTypeTags : enView.productTypeTags,
+      productTypeTagsEn: enView.productTypeTags,
+      productTypeTagsAr: arView.productTypeTags,
+      dosageFormTags: lang === 'ar' ? arView.dosageFormTags : enView.dosageFormTags,
+      dosageFormTagsEn: enView.dosageFormTags,
+      dosageFormTagsAr: arView.dosageFormTags,
+      manufacturerTags: lang === 'ar' ? arView.manufacturerTags : enView.manufacturerTags,
+      manufacturerTagsEn: enView.manufacturerTags,
+      manufacturerTagsAr: arView.manufacturerTags,
+      divisionTags: lang === 'ar' ? arView.divisionTags : enView.divisionTags,
+      en: enView,
+      ar: arView,
     };
   },
 
-  async filterCmsShop(params: {
+  async filterCmsShopPaginated(params: {
     division?: string;
     category?: string;
     productType?: string;
     dosageForm?: string;
     manufacturer?: string;
     search?: string;
-  }): Promise<ShopProductCard[]> {
+    lang?: 'en' | 'ar';
+    page?: number;
+    limit?: number;
+  }): Promise<{ products: ShopProductCard[]; pagination: ShopPagination }> {
     try {
       const qs = new URLSearchParams();
       if (params.division && params.division !== 'all') qs.append('division', params.division);
@@ -5273,12 +5407,31 @@ export const cmsService = {
       if (params.dosageForm && params.dosageForm !== 'all') qs.append('dosageForm', params.dosageForm);
       if (params.manufacturer && params.manufacturer !== 'all') qs.append('manufacturer', params.manufacturer);
       if (params.search && params.search.trim()) qs.append('search', params.search.trim());
+      if (params.lang) qs.append('lang', params.lang);
+      if (params.page && params.page > 0) qs.append('page', String(params.page));
+      if (params.limit && params.limit > 0) qs.append('limit', String(params.limit));
 
       const res = await cmsFetch(`${API_BASE}/api/cms/shop/filter?${qs.toString()}`, undefined, true);
       if (res.ok) {
         const json = await res.json();
         if (json?.success && Array.isArray(json?.data?.products)) {
-          return json.data.products;
+          const products = json.data.products as ShopProductCard[];
+          const fallbackTotal = json?.data?.total ?? products.length;
+          const pagination: ShopPagination = json?.pagination ||
+            json?.data?.pagination || {
+              page: params.page || 1,
+              limit: params.limit || fallbackTotal,
+              total: fallbackTotal,
+              totalItems: fallbackTotal,
+              totalPages: fallbackTotal > 0 ? 1 : 0,
+              count: products.length,
+              hasNextPage: false,
+              hasPrevPage: false,
+              nextPage: null,
+              prevPage: null,
+              isPaginated: Boolean(params.page || params.limit),
+            };
+          return { products, pagination };
         }
       }
     } catch {
@@ -5294,35 +5447,80 @@ export const cmsService = {
     const mfgNorm = (params.manufacturer || '').trim().toLowerCase();
     const searchNorm = (params.search || '').trim().toLowerCase();
 
-    return list.filter((p) => {
+    const filtered = list.filter((p) => {
       if (divNorm && divNorm !== 'all') {
         const pd = (p.division || '').trim().toLowerCase();
         if (!pd || (!pd.includes(divNorm) && !divNorm.includes(pd))) return false;
       }
       if (catNorm && catNorm !== 'all') {
-        const cats = [...(p.categories || []), p.category || ''].map((c) => c.trim().toLowerCase());
+        const cats = [...(p.categories || []), ...(p.categoriesAr || []), p.category || '', p.categoryAr || '']
+          .map((c) => c.trim().toLowerCase())
+          .filter(Boolean);
         if (!cats.some((c) => c === catNorm)) return false;
       }
       if (typeNorm && typeNorm !== 'all') {
-        const pt = (p.productType || '').trim().toLowerCase();
-        if (!pt || pt !== typeNorm) return false;
+        const pts = [p.productType, p.productTypeAr]
+          .filter(Boolean)
+          .map((v) => String(v).trim().toLowerCase());
+        if (!pts.some((v) => v === typeNorm)) return false;
       }
       if (dosageNorm && dosageNorm !== 'all') {
-        const df = (p.dosageForm || p.dosageFormStrength || '').trim().toLowerCase();
-        if (!df || df !== dosageNorm) return false;
+        const dfs = [p.dosageForm, p.dosageFormStrength, p.dosageFormAr, p.dosageFormStrengthAr]
+          .filter(Boolean)
+          .map((v) => String(v).trim().toLowerCase());
+        if (!dfs.some((v) => v === dosageNorm)) return false;
       }
       if (mfgNorm && mfgNorm !== 'all') {
-        const m = [p.manufacturer, p.brand?.en, p.brand?.ar]
+        const m = [p.manufacturer, p.manufacturerAr, p.brand?.en, p.brand?.ar]
           .filter(Boolean)
           .map((v) => String(v).trim().toLowerCase());
         if (!m.some((v) => v === mfgNorm)) return false;
       }
       if (searchNorm) {
-        const hay = `${p.name?.en || ''} ${p.name?.ar || ''} ${p.genericName || ''}`.toLowerCase();
+        const hay = `${p.name?.en || ''} ${p.name?.ar || ''} ${p.genericName || ''} ${p.genericNameAr || ''}`.toLowerCase();
         if (!hay.includes(searchNorm)) return false;
       }
       return true;
     });
+
+    const isPaginated = Boolean(params.page || params.limit);
+    const totalItems = filtered.length;
+    const limit = isPaginated ? Math.max(1, params.limit || 12) : totalItems;
+    const page = isPaginated ? Math.max(1, params.page || 1) : 1;
+    const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / Math.max(1, limit));
+    const items = isPaginated ? filtered.slice((page - 1) * limit, page * limit) : filtered;
+
+    return {
+      products: items,
+      pagination: {
+        page,
+        limit,
+        total: totalItems,
+        totalItems,
+        totalPages,
+        count: items.length,
+        hasNextPage: totalPages > 0 && page < totalPages,
+        hasPrevPage: page > 1 && totalPages > 0,
+        nextPage: totalPages > 0 && page < totalPages ? page + 1 : null,
+        prevPage: page > 1 && totalPages > 0 ? page - 1 : null,
+        isPaginated,
+      },
+    };
+  },
+
+  async filterCmsShop(params: {
+    division?: string;
+    category?: string;
+    productType?: string;
+    dosageForm?: string;
+    manufacturer?: string;
+    search?: string;
+    lang?: 'en' | 'ar';
+    page?: number;
+    limit?: number;
+  }): Promise<ShopProductCard[]> {
+    const result = await this.filterCmsShopPaginated(params);
+    return result.products;
   },
 
   async updateCmsShop(data: CmsShopData): Promise<CmsShopData> {

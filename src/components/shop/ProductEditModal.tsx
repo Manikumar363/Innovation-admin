@@ -18,6 +18,7 @@ import { uploadService } from '../../services/uploadService';
 import {
   SHOP_DIVISIONS,
   SHOP_PRODUCT_TYPES,
+  SHOP_PRODUCT_TYPE_AR_MAP,
   SHOP_PRICING_TYPES,
   SHOP_CERTIFICATION_PRESETS,
   type ShopProductCard,
@@ -56,6 +57,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   const [formData, setFormData] = useState<ShopProductCard | null>(null);
   const [newImageUrl, setNewImageUrl] = useState<string>('');
   const [newCategoryInput, setNewCategoryInput] = useState<string>('');
+  const [newCategoryArInput, setNewCategoryArInput] = useState<string>('');
   const [newOtherCertInput, setNewOtherCertInput] = useState<string>('');
   const [customProductTypeInput, setCustomProductTypeInput] = useState<string>('');
   const [isUploadingPrimary, setIsUploadingPrimary] = useState<boolean>(false);
@@ -107,6 +109,8 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       const resolvedProductType =
         (!isLegacyPricing && rawLegacyProductType) ||
         (inferredIsPharma ? 'Medicine' : 'Medical device');
+      const existingCatsAr = Array.isArray(product.categoriesAr) ? [...product.categoriesAr] : [];
+      const syncedCatsAr = existingCategories.map((c, idx) => existingCatsAr[idx] || (idx === 0 ? product.categoryAr : '') || c);
 
       setFormData({
         ...product,
@@ -115,25 +119,36 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         specifications: Array.isArray(product.specifications) ? [...product.specifications] : [],
         badges: Array.isArray(product.badges) ? [...product.badges] : [],
         categories: existingCategories,
+        categoriesAr: syncedCatsAr,
         category: existingCategories[0] || product.category || '',
+        categoryAr: syncedCatsAr[0] || product.categoryAr || '',
         countryOfOrigin: product.countryOfOrigin || '',
         certifications: existingCerts,
         productType: resolvedProductType,
+        productTypeAr:
+          product.productTypeAr ||
+          SHOP_PRODUCT_TYPE_AR_MAP[resolvedProductType.trim().toLowerCase()] ||
+          resolvedProductType,
         pricingType: resolvedPricingType,
         priceUsd: product.priceUsd || '',
         manufacturer: product.manufacturer || product.brand?.en || '',
+        manufacturerAr: product.manufacturerAr || product.brand?.ar || '',
         verificationRequired: Boolean(product.verificationRequired),
         isPharmaceutical: inferredIsPharma,
         mohRegistrationNo: product.mohRegistrationNo || '',
         genericName: product.genericName || '',
+        genericNameAr: product.genericNameAr || '',
         dosageForm: product.dosageForm || product.dosageFormStrength || '',
+        dosageFormAr: product.dosageFormAr || product.dosageFormStrengthAr || '',
         dosageFormStrength: product.dosageFormStrength || product.dosageForm || '',
+        dosageFormStrengthAr: product.dosageFormStrengthAr || product.dosageFormAr || '',
         warranty: product.warranty || '',
         division: product.division || '',
       });
       setActiveTab(mode === 'add' ? 'info' : 'images');
       setNewImageUrl('');
       setNewCategoryInput('');
+      setNewCategoryArInput('');
       setNewOtherCertInput('');
       setCustomProductTypeInput('');
     } else {
@@ -360,24 +375,52 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
   // Categories helpers
   const handleAddCategory = () => {
     const trimmed = newCategoryInput.trim();
+    const trimmedAr = newCategoryArInput.trim();
     if (!trimmed) return;
     setFormData((prev) => {
       if (!prev) return prev;
       const existing = prev.categories || [];
+      const existingAr = prev.categoriesAr || [];
       if (existing.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
         return prev;
       }
       const next = [...existing, trimmed];
-      return { ...prev, categories: next, category: next[0] || '' };
+      const nextAr = [
+        ...existing.map((c, idx) => existingAr[idx] || c),
+        trimmedAr || trimmed,
+      ];
+      return {
+        ...prev,
+        categories: next,
+        categoriesAr: nextAr,
+        category: next[0] || '',
+        categoryAr: nextAr[0] || '',
+      };
     });
     setNewCategoryInput('');
+    setNewCategoryArInput('');
   };
 
   const handleRemoveCategory = (cat: string) => {
     setFormData((prev) => {
       if (!prev) return prev;
-      const next = (prev.categories || []).filter((c) => c !== cat);
-      return { ...prev, categories: next, category: next[0] || '' };
+      const prevCats = prev.categories || [];
+      const prevCatsAr = prev.categoriesAr || [];
+      const next: string[] = [];
+      const nextAr: string[] = [];
+      prevCats.forEach((c, idx) => {
+        if (c !== cat) {
+          next.push(c);
+          nextAr.push(prevCatsAr[idx] || c);
+        }
+      });
+      return {
+        ...prev,
+        categories: next,
+        categoriesAr: nextAr,
+        category: next[0] || '',
+        categoryAr: nextAr[0] || '',
+      };
     });
   };
 
@@ -439,7 +482,12 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
       const certifications = formData.certifications || [];
 
       const rawDosage = (formData.dosageFormStrength || formData.dosageForm || '').trim();
+      const rawDosageAr = (formData.dosageFormStrengthAr || formData.dosageFormAr || '').trim();
       const meaningfulDosage = /^(n\/?a|none|null|-+)$/i.test(rawDosage) ? '' : rawDosage;
+      const meaningfulDosageAr = /^(n\/?a|none|null|-+)$/i.test(rawDosageAr) ? '' : rawDosageAr;
+      const categoriesAr = (formData.categoriesAr || []).length > 0
+        ? categories.map((c, idx) => formData.categoriesAr?.[idx] || c)
+        : categories;
 
       const cleanedProduct: ShopProductCard = {
         ...formData,
@@ -447,11 +495,16 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         images: imagesList.length > 0 ? imagesList : (primaryImage ? [primaryImage] : []),
         slug: formData.slug || formData.id || 'product',
         categories,
+        categoriesAr,
         category: categories[0] || formData.category || '',
+        categoryAr: categoriesAr[0] || formData.categoryAr || '',
         certifications,
         manufacturer: (formData.brand?.en || formData.manufacturer || '').trim(),
+        manufacturerAr: (formData.brand?.ar || formData.manufacturerAr || '').trim(),
         dosageForm: meaningfulDosage,
+        dosageFormAr: meaningfulDosageAr,
         dosageFormStrength: rawDosage,
+        dosageFormStrengthAr: rawDosageAr,
       };
 
       await onSave(cleanedProduct);
@@ -935,17 +988,20 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
 
                   <div>
                     <label className="text-xs font-semibold text-white/70 block mb-1">
-                      Product Type *
+                      Product Type (EN / AR) *
                     </label>
                     <select
                       value={formData.productType || ''}
                       onChange={(e) => {
                         const nextType = e.target.value;
+                        const presetAr =
+                          SHOP_PRODUCT_TYPE_AR_MAP[nextType.trim().toLowerCase()] || '';
                         setFormData((p) =>
                           p
                             ? {
                                 ...p,
                                 productType: nextType,
+                                productTypeAr: presetAr || p.productTypeAr || nextType,
                                 isPharmaceutical:
                                   nextType.trim().toLowerCase() === 'medicine'
                                     ? true
@@ -965,6 +1021,16 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                         </option>
                       ))}
                     </select>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={formData.productTypeAr || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, productTypeAr: e.target.value } : p))
+                      }
+                      placeholder="نوع المنتج بالعربية (مثال: أجهزة طبية)"
+                      className="w-full mt-1.5 px-2.5 py-1 text-[11px] rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500 text-right"
+                    />
                     <div className="flex items-center gap-1.5 mt-1.5">
                       <input
                         type="text"
@@ -974,11 +1040,20 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                           if (e.key === 'Enter' && customProductTypeInput.trim()) {
                             e.preventDefault();
                             const val = customProductTypeInput.trim();
-                            setFormData((p) => (p ? { ...p, productType: val } : p));
+                            setFormData((p) =>
+                              p
+                                ? {
+                                    ...p,
+                                    productType: val,
+                                    productTypeAr:
+                                      SHOP_PRODUCT_TYPE_AR_MAP[val.toLowerCase()] || p.productTypeAr || val,
+                                  }
+                                : p
+                            );
                             setCustomProductTypeInput('');
                           }
                         }}
-                        placeholder="Or add custom product type..."
+                        placeholder="Or add custom product type (EN)..."
                         className="flex-1 min-w-0 px-2.5 py-1 text-[11px] rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
                       />
                       <button
@@ -986,7 +1061,16 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                         onClick={() => {
                           const val = customProductTypeInput.trim();
                           if (!val) return;
-                          setFormData((p) => (p ? { ...p, productType: val } : p));
+                          setFormData((p) =>
+                            p
+                              ? {
+                                  ...p,
+                                  productType: val,
+                                  productTypeAr:
+                                    SHOP_PRODUCT_TYPE_AR_MAP[val.toLowerCase()] || p.productTypeAr || val,
+                                }
+                              : p
+                          );
                           setCustomProductTypeInput('');
                         }}
                         className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-emerald-600 text-white cursor-pointer"
@@ -1012,12 +1096,12 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                   </div>
                 </div>
 
-                {/* Categories */}
+                {/* Categories (EN + AR) */}
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-white/70 block">
-                    Categories
+                    Categories (English &amp; Arabic)
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-center gap-2">
                     <input
                       type="text"
                       value={newCategoryInput}
@@ -1028,13 +1112,27 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                           handleAddCategory();
                         }
                       }}
-                      placeholder="Type a category (e.g. Patient Monitoring) and click Add"
-                      className="flex-1 px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                      placeholder="Category (EN) e.g. Antibiotics"
+                      className="px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={newCategoryArInput}
+                      onChange={(e) => setNewCategoryArInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddCategory();
+                        }
+                      }}
+                      placeholder="الفئة بالعربية (مثال: المضادات الحيوية)"
+                      className="px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-emerald-500 text-right"
                     />
                     <button
                       type="button"
                       onClick={handleAddCategory}
-                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add
                     </button>
@@ -1042,21 +1140,27 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
 
                   {formData.categories && formData.categories.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {formData.categories.map((cat) => (
-                        <span
-                          key={cat}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                        >
-                          {cat}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveCategory(cat)}
-                            className="text-emerald-300/70 hover:text-red-400 cursor-pointer"
+                      {formData.categories.map((cat, cIdx) => {
+                        const catAr = formData.categoriesAr?.[cIdx];
+                        return (
+                          <span
+                            key={cat}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
                           >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
+                            <span>{cat}</span>
+                            {catAr && catAr !== cat && (
+                              <span className="text-emerald-200/70">| {catAr}</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCategory(cat)}
+                              className="text-emerald-300/70 hover:text-red-400 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1267,7 +1371,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
 
                   <div>
                     <label className="text-xs font-semibold text-white/70 block mb-1">
-                      Generic Name (pharma only)
+                      Generic Name (EN) (pharma only)
                     </label>
                     <input
                       type="text"
@@ -1287,11 +1391,21 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                       placeholder="e.g. Amoxicillin Trihydrate"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
                     />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={formData.genericNameAr || ''}
+                      onChange={(e) =>
+                        setFormData((p) => (p ? { ...p, genericNameAr: e.target.value } : p))
+                      }
+                      placeholder="الاسم العلمي بالعربية"
+                      className="w-full mt-1.5 px-3 py-1.5 text-[11px] rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400 text-right"
+                    />
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-white/70 block mb-1">
-                      Dosage Form / Strength (pharma only)
+                      Dosage Form / Strength (EN / AR)
                     </label>
                     <input
                       type="text"
@@ -1308,8 +1422,26 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                             : p
                         );
                       }}
-                      placeholder="e.g. 500mg Capsule / 100ml Vial"
+                      placeholder="e.g. Tablets 500 mg / 100ml Vial"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-black/40 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={formData.dosageFormStrengthAr || ''}
+                      onChange={(e) =>
+                        setFormData((p) =>
+                          p
+                            ? {
+                                ...p,
+                                dosageFormStrengthAr: e.target.value,
+                                dosageFormAr: e.target.value,
+                              }
+                            : p
+                        )
+                      }
+                      placeholder="الشكل الصيدلاني والتركيز بالعربية"
+                      className="w-full mt-1.5 px-3 py-1.5 text-[11px] rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-400 text-right"
                     />
                   </div>
                 </div>
