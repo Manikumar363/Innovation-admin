@@ -20,6 +20,7 @@ import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { ImageUploadField } from '../components/ui/ImageUploadField';
+import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   cmsService,
   type CmsOurCompaniesData,
@@ -789,7 +790,7 @@ export const OurCompaniesPage: React.FC = () => {
                         <div className="w-full h-24 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center p-3">
                           {comp.logoUrl ? (
                             <img
-                              src={comp.logoUrl}
+                              src={resolveMediaUrl(comp.logoUrl)}
                               alt={comp.name?.[previewLang]}
                               className="max-h-16 max-w-full object-contain filter brightness-125 group-hover:scale-105 transition-transform"
                             />

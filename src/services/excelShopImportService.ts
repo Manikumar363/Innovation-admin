@@ -700,8 +700,8 @@ export const parseShopProductsExcelFile = async (
       .map((u) => u.trim())
       .filter(Boolean);
 
-    // Filter to real URLs vs placeholder filenames
-    const validUrlImages = parsedImages.filter((img) => /^https?:\/\//i.test(img));
+    // Filter to real URLs (external http/https or local relative /uploads/) vs placeholder filenames
+    const validUrlImages = parsedImages.filter((img) => /^(https?:\/\/|\/uploads\/)/i.test(img));
 
     if (validUrlImages.length === 0) {
       if (parsedImages.length > 0) {

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Upload, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import { uploadService } from '../../services/uploadService';
+import { normalizeMediaPathForSave } from '../../lib/mediaUrl';
 import { toast } from 'react-toastify';
 
 interface ImageUploadFieldProps {
@@ -35,7 +36,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     try {
       setIsUploading(true);
       setUploadSuccess(false);
-      const url = await uploadService.uploadImage(file, folder);
+      const url = await uploadService.uploadImage(file, folder, value);
       onChange(url);
       setUploadSuccess(true);
       toast.success('Image uploaded successfully!');
@@ -88,7 +89,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
               <input
                 type="text"
                 value={value || ''}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={(e) => onChange(normalizeMediaPathForSave(e.target.value))}
                 placeholder={placeholder}
                 className="w-full pl-2.5 pr-7 py-1.5 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
               />
@@ -130,7 +131,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
               <input
                 type="text"
                 value={value || ''}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={(e) => onChange(normalizeMediaPathForSave(e.target.value))}
                 placeholder={placeholder}
                 className="w-full pl-3 pr-8 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
               />

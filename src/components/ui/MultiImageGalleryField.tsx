@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { uploadService } from '../../services/uploadService';
+import { resolveMediaUrl } from '../../lib/mediaUrl';
 import { ImageUploadField } from './ImageUploadField';
 
 interface MultiImageGalleryFieldProps {
@@ -155,7 +156,7 @@ export const MultiImageGalleryField: React.FC<MultiImageGalleryFieldProps> = ({
               <div className="relative h-28 rounded-md overflow-hidden bg-black/40 border border-white/5">
                 {imgUrl ? (
                   <img
-                    src={imgUrl}
+                    src={resolveMediaUrl(imgUrl)}
                     alt={`Product gallery ${idx + 1}`}
                     className="w-full h-full object-cover"
                   />

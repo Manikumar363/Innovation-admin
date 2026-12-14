@@ -29,6 +29,8 @@ import { Button } from '../components/ui/button';
 import { ProductEditModal } from '../components/shop/ProductEditModal';
 import { ExcelBulkImportModal } from '../components/shop/ExcelBulkImportModal';
 import { downloadShopProductsExcelTemplate } from '../services/excelShopImportService';
+import { resolveMediaUrl } from '../lib/mediaUrl';
+import { uploadService } from '../services/uploadService';
 import {
   cmsService,
   initialCmsShopData,
@@ -321,6 +323,12 @@ export const ShopPage: React.FC = () => {
     try {
       const targetId = product.id || product.slug || '';
       const updated = await cmsService.deleteShopProduct(targetId);
+      const urlsToCleanup = Array.from(
+        new Set([product.image, ...(product.images || [])].filter(Boolean))
+      );
+      urlsToCleanup.forEach((u) => {
+        uploadService.deleteFile(u).catch(() => {});
+      });
       setShopData(ensureShopDefaults(updated));
       toast.success(`Deleted "${name}"`);
     } catch (err: any) {
@@ -642,7 +650,7 @@ export const ShopPage: React.FC = () => {
                   <div className="relative h-44 rounded-xl bg-black/40 border border-white/10 overflow-hidden">
                     {product.image || product.images?.[0] ? (
                       <img
-                        src={product.images?.[0] || product.image}
+                        src={resolveMediaUrl(product.images?.[0] || product.image)}
                         alt={product.name?.[activeLangTab] || product.name?.en || 'Product'}
                         className="w-full h-full object-cover"
                       />
@@ -1028,7 +1036,7 @@ export const ShopPage: React.FC = () => {
                             <div className="h-44 rounded-xl overflow-hidden bg-black/40">
                               {product.image || product.images?.[0] ? (
                                 <img
-                                  src={product.images?.[0] || product.image}
+                                  src={resolveMediaUrl(product.images?.[0] || product.image)}
                                   alt={product.name?.[previewLang] || product.name?.en}
                                   className="w-full h-full object-cover"
                                 />

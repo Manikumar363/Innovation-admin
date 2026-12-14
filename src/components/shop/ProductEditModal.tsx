@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { uploadService } from '../../services/uploadService';
+import { normalizeMediaPathForSave, resolveMediaUrl } from '../../lib/mediaUrl';
 import {
   SHOP_DIVISIONS,
   SHOP_PRODUCT_TYPES,
@@ -165,7 +166,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
 
     try {
       setIsUploadingPrimary(true);
-      const url = await uploadService.uploadImage(file, 'shop-products');
+      const url = await uploadService.uploadImage(file, 'shop-products', formData.image);
       
       const currentImages = formData.images || [];
       const updatedImages = currentImages.filter((img) => img !== url);
@@ -489,10 +490,15 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
         ? categories.map((c, idx) => formData.categoriesAr?.[idx] || c)
         : categories;
 
+      const cleanedImages = imagesList
+        .map((u) => normalizeMediaPathForSave(u))
+        .filter(Boolean);
+      const normalizedPrimary = normalizeMediaPathForSave(primaryImage);
+
       const cleanedProduct: ShopProductCard = {
         ...formData,
-        image: primaryImage,
-        images: imagesList.length > 0 ? imagesList : (primaryImage ? [primaryImage] : []),
+        image: normalizedPrimary,
+        images: cleanedImages.length > 0 ? cleanedImages : (normalizedPrimary ? [normalizedPrimary] : []),
         slug: formData.slug || formData.id || 'product',
         categories,
         categoriesAr,
@@ -679,7 +685,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                   <div className="w-28 h-28 rounded-xl border border-white/15 bg-black/50 overflow-hidden flex items-center justify-center shrink-0">
                     {formData.image ? (
                       <img
-                        src={formData.image}
+                        src={resolveMediaUrl(formData.image)}
                         alt="Primary Preview"
                         className="w-full h-full object-cover"
                       />
@@ -817,7 +823,7 @@ export const ProductEditModal: React.FC<ProductEditModalProps> = ({
                         >
                           <div className="relative aspect-video rounded-lg overflow-hidden bg-black/60">
                             <img
-                              src={imgUrl}
+                              src={resolveMediaUrl(imgUrl)}
                               alt={`Photo ${i + 1}`}
                               className="w-full h-full object-cover"
                             />

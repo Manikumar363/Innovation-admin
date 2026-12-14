@@ -26,6 +26,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card'
 import { Button } from '../components/ui/button';
 import { ImageUploadField } from '../components/ui/ImageUploadField';
 import { PdfUploadField } from '../components/ui/PdfUploadField';
+import { resolveMediaUrl } from '../lib/mediaUrl';
+import { uploadService } from '../services/uploadService';
 import {
   cmsService,
   type CmsCertificatesData,
@@ -237,6 +239,12 @@ export const CertificatesPage: React.FC = () => {
     }
     try {
       const res = await cmsService.deleteCertificateItem(cert.id);
+      if (cert.imageUrl) {
+        uploadService.deleteFile(cert.imageUrl).catch(() => {});
+      }
+      if (cert.pdfUrl) {
+        uploadService.deleteFile(cert.pdfUrl).catch(() => {});
+      }
       if (res.data) {
         setData(ensureDefaults(res.data));
       } else {
@@ -499,7 +507,7 @@ export const CertificatesPage: React.FC = () => {
                       <div className="w-full lg:w-44 h-44 rounded-xl bg-black/40 border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
                         {cert.imageUrl ? (
                           <img
-                            src={cert.imageUrl}
+                            src={resolveMediaUrl(cert.imageUrl)}
                             alt={cert.certificate?.[activeLangTab] || cert.certificate?.en || 'Certificate'}
                             className="w-full h-full object-cover"
                           />
@@ -611,7 +619,7 @@ export const CertificatesPage: React.FC = () => {
 
                           {cert.pdfUrl ? (
                             <a
-                              href={cert.pdfUrl}
+                              href={resolveMediaUrl(cert.pdfUrl)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-semibold transition-colors"
@@ -837,7 +845,7 @@ export const CertificatesPage: React.FC = () => {
                 {formState.imageUrl && (
                   <div className="h-32 w-48 rounded-lg overflow-hidden border border-white/10 bg-black/40">
                     <img
-                      src={formState.imageUrl}
+                      src={resolveMediaUrl(formState.imageUrl)}
                       alt="Certificate preview"
                       className="w-full h-full object-cover"
                     />
@@ -985,7 +993,7 @@ export const CertificatesPage: React.FC = () => {
                       <div className="h-44 rounded-xl bg-black/40 border border-white/10 overflow-hidden flex items-center justify-center">
                         {cert.imageUrl ? (
                           <img
-                            src={cert.imageUrl}
+                            src={resolveMediaUrl(cert.imageUrl)}
                             alt={cert.certificate?.[previewLang] || cert.certificate?.en}
                             className="w-full h-full object-cover"
                           />

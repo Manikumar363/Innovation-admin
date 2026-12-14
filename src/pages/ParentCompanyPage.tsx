@@ -16,6 +16,7 @@ import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { ImageUploadField } from '../components/ui/ImageUploadField';
+import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   cmsService,
   type CmsParentCompanyData,
@@ -304,7 +305,7 @@ export const ParentCompanyPage: React.FC = () => {
                     <div className="flex items-center gap-3">
                       {data.logo ? (
                         <img
-                          src={data.logo}
+                          src={resolveMediaUrl(data.logo)}
                           alt={data.websiteName[activeLangTab] || 'Parent Company Logo'}
                           className="h-12 w-12 rounded-xl object-contain bg-white/5 border border-white/10 p-1.5 shrink-0"
                         />
@@ -330,7 +331,7 @@ export const ParentCompanyPage: React.FC = () => {
                     {data.image && (
                       <div className="rounded-xl overflow-hidden border border-white/10 bg-black/30 h-36">
                         <img
-                          src={data.image}
+                          src={resolveMediaUrl(data.image)}
                           alt={data.websiteName[activeLangTab] || 'Parent Company'}
                           className="w-full h-full object-cover"
                         />
@@ -384,7 +385,7 @@ export const ParentCompanyPage: React.FC = () => {
               >
                 {data.logo ? (
                   <img
-                    src={data.logo}
+                    src={resolveMediaUrl(data.logo)}
                     alt={data.websiteName[previewLang] || 'Parent Company Logo'}
                     className="h-20 max-w-[200px] mx-auto object-contain rounded-xl bg-white/5 p-2 border border-white/10"
                   />
@@ -404,7 +405,7 @@ export const ParentCompanyPage: React.FC = () => {
                 {data.image && (
                   <div className="rounded-xl overflow-hidden border border-white/10 bg-black/30 max-w-md mx-auto h-44">
                     <img
-                      src={data.image}
+                      src={resolveMediaUrl(data.image)}
                       alt={data.websiteName[previewLang] || 'Parent Company'}
                       className="w-full h-full object-cover"
                     />

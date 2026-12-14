@@ -21,6 +21,7 @@ import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { ImageUploadField } from '../components/ui/ImageUploadField';
+import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   cmsService,
   type CmsFounderData,
@@ -483,7 +484,7 @@ export const FounderPage: React.FC = () => {
                       <div className="w-20 h-20 rounded-xl overflow-hidden border border-white/15 bg-white/5 shrink-0">
                         {data.founderProfile.image ? (
                           <img
-                            src={data.founderProfile.image}
+                            src={resolveMediaUrl(data.founderProfile.image)}
                             alt={data.founderProfile.name.en}
                             className="w-full h-full object-cover"
                           />
@@ -1180,7 +1181,7 @@ export const FounderPage: React.FC = () => {
                     <div className="w-full aspect-[4/3] rounded-xl overflow-hidden border border-white/15 bg-white/5">
                       {data.showcaseSection.image ? (
                         <img
-                          src={data.showcaseSection.image}
+                          src={resolveMediaUrl(data.showcaseSection.image)}
                           alt="Leadership Showcase"
                           className="w-full h-full object-cover"
                         />
@@ -1493,7 +1494,7 @@ export const FounderPage: React.FC = () => {
               <div className="rounded-2xl bg-[#15171b] border border-white/10 p-5 sm:p-6 shadow-xl">
                 <div className="flex items-center gap-4 pb-4 border-b border-white/10">
                   <img
-                    src={data.founderProfile.image}
+                    src={resolveMediaUrl(data.founderProfile.image)}
                     alt={data.founderProfile.name[previewLang]}
                     className="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0"
                   />
@@ -1619,7 +1620,7 @@ export const FounderPage: React.FC = () => {
                     {/* Architectural Image Container */}
                     <div className="relative rounded-2xl overflow-hidden aspect-[4/4.3] border border-white/10 shadow-2xl">
                       <img
-                        src={data.showcaseSection.image}
+                        src={resolveMediaUrl(data.showcaseSection.image)}
                         alt={data.showcaseSection.title?.[previewLang]}
                         className="w-full h-full object-cover"
                       />

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileText, Upload, RefreshCw, X, CheckCircle2, ExternalLink } from 'lucide-react';
 import { uploadService } from '../../services/uploadService';
+import { normalizeMediaPathForSave, resolveMediaUrl } from '../../lib/mediaUrl';
 import { toast } from 'react-toastify';
 
 interface PdfUploadFieldProps {
@@ -36,7 +37,7 @@ export const PdfUploadField: React.FC<PdfUploadFieldProps> = ({
     try {
       setIsUploading(true);
       setUploadSuccess(false);
-      const url = await uploadService.uploadPdf(file, folder);
+      const url = await uploadService.uploadPdf(file, folder, value);
       onChange(url);
       setUploadSuccess(true);
       toast.success('PDF uploaded successfully!');
@@ -87,7 +88,7 @@ export const PdfUploadField: React.FC<PdfUploadFieldProps> = ({
           <input
             type="text"
             value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange(normalizeMediaPathForSave(e.target.value))}
             placeholder={placeholder}
             className="w-full pl-8 pr-8 py-2 text-xs rounded-lg bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-[#F68E2D]"
           />
@@ -129,7 +130,7 @@ export const PdfUploadField: React.FC<PdfUploadFieldProps> = ({
             <span className="text-xs text-white/80 truncate">{fileName}</span>
           </div>
           <a
-            href={value}
+            href={resolveMediaUrl(value)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F68E2D] hover:underline shrink-0"

@@ -23,6 +23,7 @@ import { toast } from 'react-toastify';
 import { DashboardLayout } from '../components/ui/dashboard-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { ProductEditModal } from '../components/shop/ProductEditModal';
+import { resolveMediaUrl } from '../lib/mediaUrl';
 import {
   downloadShopProductsExcelTemplate,
   parseShopProductsExcelFile,
@@ -544,7 +545,7 @@ export const ExcelSheetPage: React.FC = () => {
                               <td className="p-3">
                                 {r.product?.image ? (
                                   <img
-                                    src={r.product.image}
+                                    src={resolveMediaUrl(r.product.image)}
                                     alt="Preview"
                                     className="w-10 h-10 object-cover rounded-lg border border-white/15 bg-black/40"
                                   />
@@ -732,7 +733,7 @@ export const ExcelSheetPage: React.FC = () => {
                           <td className="p-3">
                             {prod.image ? (
                               <img
-                                src={prod.image}
+                                src={resolveMediaUrl(prod.image)}
                                 alt={prod.name?.en || 'Product'}
                                 className="w-12 h-12 object-cover rounded-lg border border-white/15 bg-black/40"
                               />
@@ -826,7 +827,7 @@ export const ExcelSheetPage: React.FC = () => {
                 <div className="flex items-center gap-3">
                   {selectedProductPreview.image && (
                     <img
-                      src={selectedProductPreview.image}
+                      src={resolveMediaUrl(selectedProductPreview.image)}
                       alt="Thumbnail"
                       className="w-12 h-12 object-cover rounded-xl border border-white/15"
                     />
@@ -859,7 +860,7 @@ export const ExcelSheetPage: React.FC = () => {
                     {selectedProductPreview.images.map((img, i) => (
                       <img
                         key={`img-${i}`}
-                        src={img}
+                        src={resolveMediaUrl(img)}
                         alt="Photo"
                         className="w-20 h-20 object-cover rounded-xl border border-white/15 shrink-0"
                       />

@@ -57,6 +57,8 @@ import { HtmlContentEditor } from '../components/ui/HtmlContentEditor';
 import { ExcelBulkImportModal } from '../components/shop/ExcelBulkImportModal';
 import { ProductEditModal } from '../components/shop/ProductEditModal';
 import { downloadShopProductsExcelTemplate } from '../services/excelShopImportService';
+import { resolveMediaUrl } from '../lib/mediaUrl';
+import { uploadService } from '../services/uploadService';
 import {
   cmsService,
   initialCmsHomeData,
@@ -117,7 +119,6 @@ import {
   type CentralBrandItem,
   initialCmsBrandsData
 } from '../services/cmsService';
-import { API_BASE } from '../config/api';
 
 const SECTION_COLOR_PRESETS = [
   {
@@ -5544,7 +5545,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-[#F68E2D] shadow-md bg-black/40">
                             {data.hero.founder.image ? (
                               <img
-                                src={data.hero.founder.image}
+                                src={resolveMediaUrl(data.hero.founder.image)}
                                 alt="Founder"
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
@@ -5714,7 +5715,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <div className="relative rounded-xl overflow-hidden h-40 bg-black/40 border border-white/10 flex items-center justify-center">
                           {data.aboutSectorsSection.image ? (
                             <img
-                              src={data.aboutSectorsSection.image}
+                              src={resolveMediaUrl(data.aboutSectorsSection.image)}
                               alt="Section preview"
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -6244,7 +6245,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <div className="h-44 rounded-xl overflow-hidden bg-black/40 border border-white/10 flex items-center justify-center">
                           {data.purposeSection?.image ? (
                             <img
-                              src={data.purposeSection.image}
+                              src={resolveMediaUrl(data.purposeSection.image)}
                               alt="Vision & Mission diagram"
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -7187,7 +7188,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           <div className="h-16 bg-black/40 rounded-lg flex items-center justify-center p-2 border border-white/5">
                             {brand.logoUrl ? (
                               <img
-                                src={brand.logoUrl}
+                                src={resolveMediaUrl(brand.logoUrl)}
                                 alt={brand.name?.en || brand.name?.ar || 'Brand logo'}
                                 className="max-h-full max-w-full object-contain filter brightness-110"
                                 onError={(e) => {
@@ -7898,7 +7899,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <div className="relative rounded-2xl overflow-hidden h-48 bg-black/40 border border-white/10 flex items-center justify-center group">
                           {aboutData.heritageSection.image ? (
                             <img
-                              src={aboutData.heritageSection.image}
+                              src={resolveMediaUrl(aboutData.heritageSection.image)}
                               alt="Heritage preview"
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -10057,33 +10058,28 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                   onChange={async (e) => {
                                     const file = e.target.files?.[0];
                                     if (!file) return;
-                                    const formData = new FormData();
-                                    formData.append('file', file);
-                                    formData.append('folder', 'company-profile');
                                     const uploadToastId = toast.loading('Uploading PDF...');
                                     try {
-                                      const res = await fetch(`${API_BASE}/api/upload/public`, {
-                                        method: 'POST',
-                                        body: formData,
+                                      const relativePath = await uploadService.uploadPdf(
+                                        file,
+                                        'company-profile',
+                                        companyData.downloadBox.pdfUrl
+                                      );
+                                      setCompanyData({
+                                        ...companyData,
+                                        downloadBox: {
+                                          ...companyData.downloadBox,
+                                          pdfUrl: relativePath,
+                                          pdfName: file.name,
+                                        },
                                       });
-                                      const json = await res.json();
-                                      if (json.success && json.url) {
-                                        setCompanyData({
-                                          ...companyData,
-                                          downloadBox: {
-                                            ...companyData.downloadBox,
-                                            pdfUrl: json.url,
-                                            pdfName: file.name,
-                                          },
-                                        });
-                                        toast.dismiss(uploadToastId);
-                                        toast.success('Company profile PDF uploaded!');
-                                      } else {
-                                        throw new Error(json.message || 'Upload failed');
-                                      }
+                                      toast.dismiss(uploadToastId);
+                                      toast.success('Company profile PDF uploaded!');
                                     } catch (err: any) {
                                       toast.dismiss(uploadToastId);
                                       toast.error(err.message || 'PDF upload failed');
+                                    } finally {
+                                      e.target.value = '';
                                     }
                                   }}
                                 />
@@ -15796,7 +15792,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 h-72 sm:h-80 bg-black/40">
                       <img
-                        src={aboutData.heritageSection.image}
+                        src={resolveMediaUrl(aboutData.heritageSection.image)}
                         alt="Heritage"
                         className="w-full h-full object-cover"
                         onError={(e) => {
@@ -15918,7 +15914,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         >
                           <div className="relative mx-auto w-28 h-28 rounded-full overflow-hidden border-2 border-red-500/40 p-1 bg-black/40 shadow-inner group-hover:border-red-500 transition-colors">
                             <img
-                              src={leader.image || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'}
+                              src={resolveMediaUrl(leader.image) || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'}
                               alt={leader.name?.[previewLang] || 'Leader'}
                               className="w-full h-full object-cover rounded-full"
                               onError={(e) => {
@@ -15971,7 +15967,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               {div.logoUrl && (
                                 <div className="w-14 h-12 bg-white rounded-xl p-1.5 flex items-center justify-center shadow-md">
                                   <img
-                                    src={div.logoUrl}
+                                    src={resolveMediaUrl(div.logoUrl)}
                                     alt={div.companyName?.[previewLang] || 'Division'}
                                     className="max-h-full max-w-full object-contain"
                                   />
@@ -16010,7 +16006,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                               {(div.members || []).map((member, mIdx) => (
                                 <div key={member.id || mIdx} className="flex items-center gap-3">
                                   <img
-                                    src={member.image || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'}
+                                    src={resolveMediaUrl(member.image) || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'}
                                     alt={member.name?.[previewLang] || 'Member'}
                                     className="w-9 h-9 rounded-full object-cover border border-white/20 shrink-0"
                                     onError={(e) => {
@@ -16258,7 +16254,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                       }`}
                                   >
                                     <img
-                                      src={thumbUrl}
+                                      src={resolveMediaUrl(thumbUrl)}
                                       alt={`Thumbnail ${tIdx + 1}`}
                                       className="w-full h-full object-cover"
                                     />
@@ -16275,7 +16271,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <div className={`${gallery.length > 0 ? 'md:col-span-10' : 'md:col-span-12'} relative h-72 sm:h-96 rounded-2xl overflow-hidden bg-black/40 border border-white/10`}>
                               {activeImg ? (
                                 <img
-                                  src={activeImg}
+                                  src={resolveMediaUrl(activeImg)}
                                   alt={prod.name?.[previewLang] || 'Product'}
                                   className="w-full h-full object-cover"
                                 />
@@ -16428,7 +16424,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                 <div className="relative w-full h-52 rounded-xl overflow-hidden bg-black/40 mb-4 border border-white/5">
                                   {product.image || product.images?.[0] ? (
                                     <img
-                                      src={product.images?.[0] || product.image}
+                                      src={resolveMediaUrl(product.images?.[0] || product.image)}
                                       alt={product.name[previewLang]}
                                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
@@ -16599,7 +16595,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                     {project.image && (
                                       <div className="w-full h-36 overflow-hidden relative border-b border-white/10">
                                         <img
-                                          src={project.image}
+                                          src={resolveMediaUrl(project.image)}
                                           alt={project.title?.[previewLang] || 'Project'}
                                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         />
@@ -16741,7 +16737,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                                   <div className="w-full h-28 rounded-xl bg-[#0b0e17] border border-white/5 flex items-center justify-center p-4 mb-5 overflow-hidden">
                                     {partner.logoUrl ? (
                                       <img
-                                        src={partner.logoUrl}
+                                        src={resolveMediaUrl(partner.logoUrl)}
                                         alt={partner.name[previewLang]}
                                         className="max-h-full max-w-full object-contain filter group-hover:scale-105 transition-all duration-300"
                                       />
@@ -17219,14 +17215,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   <div
                     className="relative rounded-3xl overflow-hidden border border-white/10 bg-cover bg-center p-8 sm:p-14 lg:p-16 min-h-[520px] flex flex-col justify-between shadow-2xl"
                     style={{
-                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${projectsInnovatorData.heroBannerSection.backgroundImageUrl})`,
+                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${resolveMediaUrl(projectsInnovatorData.heroBannerSection.backgroundImageUrl)})`,
                     }}
                   >
                     {/* Top Logo */}
                     <div className="flex items-center gap-3">
                       {projectsInnovatorData.heroBannerSection.logoUrl ? (
                         <img
-                          src={projectsInnovatorData.heroBannerSection.logoUrl}
+                          src={resolveMediaUrl(projectsInnovatorData.heroBannerSection.logoUrl)}
                           alt="Projects Innovator Logo"
                           className="h-10 w-auto object-contain brightness-125"
                         />
@@ -17294,7 +17290,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         >
                           {brand.logoUrl ? (
                             <img
-                              src={brand.logoUrl}
+                              src={resolveMediaUrl(brand.logoUrl)}
                               alt={brand.name?.[previewLang] || brand.name?.en || brand.name?.ar || ''}
                               className="h-7 max-w-[120px] object-contain filter brightness-125"
                             />
@@ -17327,7 +17323,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <div className="lg:col-span-5">
                       <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group">
                         <img
-                          src={projectsInnovatorData.aboutSection.imageUrl || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'}
+                          src={resolveMediaUrl(projectsInnovatorData.aboutSection.imageUrl) || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'}
                           alt="Corporate Headquarters"
                           className="w-full h-80 sm:h-96 object-cover group-hover:scale-105 transition-all duration-500"
                         />
@@ -17387,14 +17383,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   <div
                     className="relative rounded-3xl overflow-hidden border border-white/10 bg-cover bg-center p-8 sm:p-14 lg:p-16 min-h-[520px] flex flex-col justify-between shadow-2xl"
                     style={{
-                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${attractiveData.heroBannerSection.backgroundImageUrl})`,
+                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${resolveMediaUrl(attractiveData.heroBannerSection.backgroundImageUrl)})`,
                     }}
                   >
                     {/* Top Logo */}
                     <div className="flex items-center gap-3">
                       {attractiveData.heroBannerSection.logoUrl ? (
                         <img
-                          src={attractiveData.heroBannerSection.logoUrl}
+                          src={resolveMediaUrl(attractiveData.heroBannerSection.logoUrl)}
                           alt="Attractive Logo"
                           className="h-10 w-auto object-contain brightness-125"
                         />
@@ -17467,7 +17463,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         >
                           {b.logoUrl ? (
                             <img
-                              src={b.logoUrl}
+                              src={resolveMediaUrl(b.logoUrl)}
                               alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-7 sm:h-9 w-auto max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all brightness-150"
                             />
@@ -17497,7 +17493,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <div className="relative rounded-3xl overflow-hidden border border-white/10 aspect-[4/3] bg-white/5 shadow-2xl">
                       <img
-                        src={attractiveData.aboutSection.imageUrl}
+                        src={resolveMediaUrl(attractiveData.aboutSection.imageUrl)}
                         alt="Attractive Headquarters"
                         className="w-full h-full object-cover"
                       />
@@ -17551,14 +17547,14 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                   <div
                     className="relative rounded-3xl overflow-hidden border border-white/10 bg-cover bg-center p-8 sm:p-14 lg:p-16 min-h-[520px] flex flex-col justify-between shadow-2xl"
                     style={{
-                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${medicsInnovatorData.heroBannerSection.backgroundImageUrl})`,
+                      backgroundImage: `linear-gradient(to right, rgba(10, 15, 35, 0.92) 0%, rgba(10, 15, 35, 0.75) 50%, rgba(10, 15, 35, 0.4) 100%), url(${resolveMediaUrl(medicsInnovatorData.heroBannerSection.backgroundImageUrl)})`,
                     }}
                   >
                     {/* Top Logo */}
                     <div className="flex items-center gap-3">
                       {medicsInnovatorData.heroBannerSection.logoUrl ? (
                         <img
-                          src={medicsInnovatorData.heroBannerSection.logoUrl}
+                          src={resolveMediaUrl(medicsInnovatorData.heroBannerSection.logoUrl)}
                           alt="Medics Innovator Logo"
                           className="h-10 w-auto object-contain brightness-125"
                         />
@@ -17631,7 +17627,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         >
                           {b.logoUrl ? (
                             <img
-                              src={b.logoUrl}
+                              src={resolveMediaUrl(b.logoUrl)}
                               alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-7 sm:h-9 w-auto max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all brightness-150"
                             />
@@ -17661,7 +17657,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <div className="relative rounded-3xl overflow-hidden border border-white/10 aspect-[4/3] bg-white/5 shadow-2xl">
                       <img
-                        src={medicsInnovatorData.aboutSection.imageUrl}
+                        src={resolveMediaUrl(medicsInnovatorData.aboutSection.imageUrl)}
                         alt="Medics Innovator Headquarters"
                         className="w-full h-full object-cover"
                       />
@@ -17765,7 +17761,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                           <div className="w-full h-16 flex items-center justify-center p-2 rounded-xl bg-black/30 border border-white/5">
                             {b.logoUrl ? (
                               <img
-                                src={b.logoUrl}
+                                src={resolveMediaUrl(b.logoUrl)}
                                 alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                                 className="max-h-12 max-w-full object-contain filter brightness-125 group-hover:scale-105 transition-transform"
                                 onError={(e) => {
@@ -17815,7 +17811,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
 
                     <div className="pt-6 flex items-center justify-center gap-4 max-w-md mx-auto bg-white/5 p-4 rounded-xl border border-white/10 text-left">
                       <img
-                        src={data.hero.founder.image}
+                        src={resolveMediaUrl(data.hero.founder.image)}
                         alt="Founder"
                         className="w-16 h-16 rounded-full object-cover border-2 border-[#F68E2D]"
                         onError={(e) => {
@@ -17843,7 +17839,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                         <div key={i} className="flex items-center gap-2 group opacity-75 hover:opacity-100 transition-opacity">
                           {b.logoUrl && (
                             <img
-                              src={b.logoUrl}
+                              src={resolveMediaUrl(b.logoUrl)}
                               alt={b.name?.[previewLang] || b.name?.en || b.name?.ar || ''}
                               className="h-8 max-w-[120px] object-contain filter brightness-125"
                               onError={(e) => {
@@ -17864,7 +17860,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                       <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 h-64">
                         <img
-                          src={data.aboutSectorsSection.image}
+                          src={resolveMediaUrl(data.aboutSectorsSection.image)}
                           alt="About section"
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -17929,7 +17925,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                             <div className="w-20 h-20 mx-auto rounded-2xl bg-white p-3 flex items-center justify-center shadow-md">
                               {comp.logoUrl ? (
                                 <img
-                                  src={comp.logoUrl}
+                                  src={resolveMediaUrl(comp.logoUrl)}
                                   alt={comp.name[previewLang]}
                                   className="max-h-full max-w-full object-contain"
                                 />
@@ -17996,7 +17992,7 @@ export const CmsHomePage: React.FC<CmsHomePageProps> = ({ role = 'admin' }) => {
                     {data.purposeSection?.image && (
                       <div className="rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-black/40">
                         <img
-                          src={data.purposeSection.image}
+                          src={resolveMediaUrl(data.purposeSection.image)}
                           alt="Vision & Mission diagram"
                           className="w-full h-auto object-cover max-h-[480px]"
                         />
