@@ -1,0 +1,101 @@
+name: Deploy Admin to cPanel
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_NAME: admin
+      ZIP_NAME: innovation-admin.zip
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package application ZIP
+        run: |
+          zip -r "${ZIP_NAME}" . \
+            -x ".git/*" \
+            -x ".github/*" \
+            -x "node_modules/*" \
+            -x "dist/*" \
+            -x ".env" \
+            -x ".env.*"
+
+      - name: Upload ZIP to cPanel
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          RESPONSE=$(curl -sS -f \
+            -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
+            -F "dir=tmp" \
+            -F "overwrite=1" \
+            -F "file-1=@${ZIP_NAME}" \
+            "${CPANEL_HOST}/execute/Fileman/upload_files")
+
+          echo "$RESPONSE" | jq .
+          STATUS=$(echo "$RESPONSE" | jq -r '.status')
+          if [ "$STATUS" != "1" ]; then
+            echo "::error::Upload failed"
+            exit 1
+          fi
+
+      - name: Trigger cPanel WebApp Redeploy
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          RESPONSE=$(curl -sS -f -X POST \
+            -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "name=${APP_NAME}" \
+            --data-urlencode "source_type=zip" \
+            --data-urlencode "source=tmp/${ZIP_NAME}" \
+            "${CPANEL_HOST}/execute/WebApp/redeploy")
+
+          echo "$RESPONSE" | jq .
+          STATUS=$(echo "$RESPONSE" | jq -r '.status')
+          if [ "$STATUS" != "1" ]; then
+            echo "::error::Redeploy trigger failed"
+            exit 1
+          fi
+
+      - name: Wait for deployment to complete
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          for i in $(seq 1 40); do
+            sleep 5
+            APP_JSON=$(curl -sS -f \
+              -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
+              "${CPANEL_HOST}/execute/WebApp/list" | jq -c ".data[] | select(.name == \"${APP_NAME}\")")
+
+            STATUS=$(echo "$APP_JSON" | jq -r '.status')
+            echo "[$((i * 5))s] status=${STATUS}"
+
+            if [ "$STATUS" = "running" ] || [ "$STATUS" = "deployed" ]; then
+              echo "Deployment succeeded!"
+              exit 0
+            fi
+
+            if [ "$STATUS" != "deploying" ] && [ "$STATUS" != "building" ] && [ "$STATUS" != "starting" ]; then
+              echo "::error::Deployment ended with status: ${STATUS}"
+              curl -sS \
+                -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
+                "${CPANEL_HOST}/execute/WebApp/fetch_logs?name=${APP_NAME}&log_type=build" | jq -r '.data.lines[]?' || true
+              exit 1
+            fi
+          done
+
+          echo "::error::Timed out waiting for deployment"
+          exit 1
