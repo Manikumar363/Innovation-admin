@@ -860,7 +860,7 @@ export const CertificatesPage: React.FC = () => {
                   folder="certificates/pdfs"
                   value={formState.pdfUrl}
                   onChange={(url) => setFormState((prev) => ({ ...prev, pdfUrl: url }))}
-                  helperText="Upload the official certificate PDF file (.pdf, max 10MB)."
+                  helperText="Upload the official certificate PDF file (.pdf, max 80MB)."
                 />
               </div>
 

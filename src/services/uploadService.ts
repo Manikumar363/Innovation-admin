@@ -21,7 +21,22 @@ export interface UploadResponse {
   message?: string;
 }
 
-const MAX_CLIENT_UPLOAD_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_CLIENT_UPLOAD_SIZE = 10 * 1024 * 1024;
+const MAX_PDF_CLIENT_UPLOAD_SIZE = 80 * 1024 * 1024;
+
+const isPdfClientFile = (file: File): boolean =>
+  file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+const validateClientFileSize = (file: File): void => {
+  const isPdf = isPdfClientFile(file);
+  const maxBytes = isPdf ? MAX_PDF_CLIENT_UPLOAD_SIZE : MAX_IMAGE_CLIENT_UPLOAD_SIZE;
+  const maxMb = isPdf ? 80 : 10;
+  if (file.size > maxBytes) {
+    throw new Error(
+      `File "${file.name}" exceeds the ${maxMb}MB limit${isPdf ? ' for PDFs' : ''}`
+    );
+  }
+};
 
 const extractRelativePathFromUploadResponse = (data: UploadResponse): string => {
   const rawPath = data.files?.[0]?.path || data.files?.[0]?.url || data.path || data.url || '';
@@ -42,9 +57,7 @@ export const uploadService = {
       throw new Error('Please select a file to upload');
     }
 
-    if (file.size > MAX_CLIENT_UPLOAD_SIZE) {
-      throw new Error('File size exceeds the 10MB limit');
-    }
+    validateClientFileSize(file);
 
     const formData = new FormData();
     formData.append('folder', folder);
@@ -99,9 +112,7 @@ export const uploadService = {
     if (!file) {
       throw new Error('Please select a PDF file to upload');
     }
-    const isPdf =
-      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
+    if (!isPdfClientFile(file)) {
       throw new Error('Please upload a valid PDF (.pdf) file');
     }
     return this.uploadFile(file, folder, previousUrl);
@@ -116,9 +127,7 @@ export const uploadService = {
     }
 
     for (const file of files) {
-      if (file.size > MAX_CLIENT_UPLOAD_SIZE) {
-        throw new Error(`File "${file.name}" exceeds the 10MB limit`);
-      }
+      validateClientFileSize(file);
     }
 
     const formData = new FormData();
@@ -157,9 +166,7 @@ export const uploadService = {
     if (!file) {
       throw new Error('Please select a file to upload');
     }
-    if (file.size > MAX_CLIENT_UPLOAD_SIZE) {
-      throw new Error('File size exceeds the 10MB limit');
-    }
+    validateClientFileSize(file);
 
     const token = getAuthToken();
     const formData = new FormData();
